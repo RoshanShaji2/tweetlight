@@ -174,6 +174,7 @@ struct IslandView: View {
         .foregroundStyle(ink)
         .environment(\.ink, ink)
         .environment(\.accent, accent)
+        .environment(\.playerStyle, look.player)
         .environment(\.onAccent, look.accent.luminance > 0.18 ? .black : .white)
         .environment(\.colorScheme, ink == .white ? .dark : .light)
         .animation(motion, value: size)
@@ -267,7 +268,7 @@ struct CompactView: View {
 
     @ViewBuilder
     private func leading(_ item: CompactItem) -> some View {
-        if item.animated {
+        if item.animated && item.image != nil {
             Artwork(image: item.image, size: 22)
         } else if let from = item.from, let until = item.until {
             ProgressRing(from: from, until: until, size: 18, line: 3)
@@ -301,7 +302,7 @@ struct BubbleView: View {
     var body: some View {
         ZStack {
             Circle().fill(Color.black)
-            if item.animated {
+            if item.animated && item.image != nil {
                 Artwork(image: item.image, size: size * 0.62)
             } else if let from = item.from, let until = item.until {
                 ProgressRing(from: from, until: until, size: size * 0.58, line: 3)

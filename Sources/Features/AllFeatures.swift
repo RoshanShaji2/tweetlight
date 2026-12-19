@@ -4,6 +4,9 @@
 func allFeatures() -> [Feature] {
     [
         MusicFeature(),
+        RadioFeature(),
+        SoundFeature(),
+        DashboardFeature(),
         TimerFeature(),
         ShelfFeature(),
         CalendarFeature(),

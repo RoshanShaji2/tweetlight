@@ -23,16 +23,25 @@ Open Settings from the gear in the island, or the capsule icon in the menu bar.
 
 | On from the start | Off until you switch it on |
 |---|---|
-| Music, Timer, File Shelf, Calendar, To-do, Battery, Volume and Headphones | Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
+| Music, Radio, Sound System, Car Dashboard, Timer, File Shelf, Calendar, To-do, Battery, Volume and Headphones | Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
+
+**Car Dashboard** shows real numbers: the rev meter is the processor, the speedometer is the
+download speed, fuel is the battery and temperature is memory use.
+
+**Radio** has six presets. Press an empty one to search. Stations come from
+radio-browser.info, which also gets a count each time you play one.
+
+**Music** can look like a cassette, a record player or a car stereo: Appearance > Player.
+The moving bars follow play and pause, they don't measure the sound.
 
 Weather sends your city name to open-meteo.com and nothing else. Clipboard history
 stays in memory and is gone when the app quits.
 
 ## Themes
 
-Settings > Themes has 13 essentials and 8 car themes, with racing stripes, carbon fibre,
-a rev counter, a cabin light strip, a starry roof and wood grain. Any theme can use those
-details: pick one under Appearance > Detail.
+Settings > Themes has 13 essentials, 8 car themes and 3 old music players. Details include
+racing stripes, carbon fibre, a rev counter, a cabin light strip, a starry roof and wood
+grain. Any theme can use them: pick one under Appearance > Detail.
 
 Change a theme in Appearance, then press Save Current Look as Theme. Built-in themes live in `Sources/Themes.swift`.
 

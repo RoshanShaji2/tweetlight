@@ -26,6 +26,8 @@ struct ThemesPane: View {
                     grid(Theme.builtIn, canDelete: false)
                     Text("Cars").font(.headline)
                     grid(Theme.cars, canDelete: false)
+                    Text("Old music players").font(.headline)
+                    grid(Theme.music, canDelete: false)
                     if !store.data.themes.isEmpty {
                         Text("Your themes").font(.headline)
                         grid(store.data.themes, canDelete: true)
@@ -240,6 +242,13 @@ struct LookPane: View {
                 }
                 Toggle("Glow in the album’s colour while music plays", isOn: $store.data.look.glow)
                 ColorPicker("Accent colour", selection: color(\.accent), supportsOpacity: false)
+            }
+            Section("Music") {
+                Picker("Player", selection: $store.data.look.player) {
+                    ForEach(PlayerStyle.allCases, id: \.self) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
             }
             Section("Shape") {
                 Slider(value: $store.data.openWidth, in: 480...Double(IslandLayout.maxOpenWidth)) {

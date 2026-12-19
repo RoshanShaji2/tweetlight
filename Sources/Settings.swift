@@ -121,6 +121,7 @@ struct Look: Codable, Equatable {
     var corner: Double = 38
     var glow = true                     // album colour behind the music page
     var trim: Trim = .none              // stripes, carbon and other details
+    var player: PlayerStyle = .modern   // how the Music page looks
 }
 
 extension Look {
@@ -143,6 +144,7 @@ extension Look {
         box.fill(&corner, .corner)
         box.fill(&glow, .glow)
         box.fill(&trim, .trim)
+        box.fill(&player, .player)
     }
 
     // Same look? The photo only matters when it is the background.

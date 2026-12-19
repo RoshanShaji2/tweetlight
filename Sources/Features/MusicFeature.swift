@@ -269,10 +269,22 @@ func mainColor(of image: NSImage) -> Color? {
 struct MusicPage: View {
     @ObservedObject var feature: MusicFeature
     @Environment(\.ink) private var ink
+    @Environment(\.playerStyle) private var style
 
     var body: some View {
         if let track = feature.track {
-            player(track)
+            switch style {
+            case .modern:
+                player(track)
+            case .cassette:
+                PicturePlayer(feature: feature, track: track) { CassettePicture(track: track) }
+            case .vinyl:
+                PicturePlayer(feature: feature, track: track) {
+                    RecordPicture(track: track, image: feature.artwork)
+                }
+            case .stereo:
+                StereoPlayer(feature: feature, track: track)
+            }
         } else if feature.accessDenied {
             MessagePage(icon: "lock.fill", title: "Music access is off",
                         detail: "Turn on MyIsland under Automation.", buttonTitle: "Open Settings") {
@@ -298,26 +310,8 @@ struct MusicPage: View {
                 WaveBars(color: feature.glow ?? ink, height: 22, moves: track.isPlaying)
             }
             ProgressLine(track: track) { feature.seek(to: $0) }
-            HStack(spacing: 24) {
-                button("backward.fill", size: 20, label: "Previous track", command: "previous track")
-                button(track.isPlaying ? "pause.fill" : "play.fill", size: 27,
-                       label: track.isPlaying ? "Pause" : "Play", command: "playpause")
-                button("forward.fill", size: 20, label: "Next track", command: "next track")
-            }
+            TransportButtons(isPlaying: track.isPlaying, spacing: 24) { feature.control($0) }
         }
-    }
-
-    private func button(_ icon: String, size: CGFloat, label: String, command: String) -> some View {
-        Button {
-            feature.control(command)
-        } label: {
-            Image(systemName: icon)
-                .font(.system(size: size))
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: 44, height: 34)
-        }
-        .buttonStyle(IslandButtonStyle(lifts: true))
-        .accessibilityLabel(label)
     }
 }
 
