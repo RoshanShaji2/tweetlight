@@ -46,4 +46,32 @@ struct Theme: Codable, Equatable, Identifiable {
             background: .gradient, color1: RGB(0.78, 0.95, 0.86), color2: RGB(0.62, 0.86, 0.93),
             accent: RGB(0.00, 0.34, 0.34), font: .rounded, corner: 42))
     ]
+
+    // Inspired by cars in general. No badges, brand names or brand stripes.
+    static let cars: [Theme] = [
+        Theme(id: "car-track", name: "Track Day", look: Look(
+            background: .gradient, color1: RGB(0.07, 0.08, 0.10), color2: RGB(0.14, 0.16, 0.20), angle: 90,
+            accent: RGB(1.00, 0.42, 0.36), corner: 34, trim: .stripes)),
+        Theme(id: "car-redline", name: "Redline", look: Look(
+            background: .gradient, color1: RGB(0.16, 0.02, 0.03), color2: RGB(0.42, 0.04, 0.06), angle: 20,
+            accent: RGB(1.00, 0.84, 0.36), font: .rounded, corner: 40, trim: .gauge)),
+        Theme(id: "car-carbon", name: "Carbon", look: Look(
+            background: .color, color1: RGB(0.07, 0.07, 0.08),
+            accent: RGB(0.96, 0.97, 1.00), corner: 34, trim: .carbon)),
+        Theme(id: "car-night", name: "Night Drive", look: Look(
+            background: .gradient, color1: RGB(0.03, 0.04, 0.09), color2: RGB(0.09, 0.07, 0.20), angle: 90,
+            accent: RGB(0.50, 0.78, 1.00), font: .rounded, corner: 42, trim: .strip)),
+        Theme(id: "car-sky", name: "Night Sky", look: Look(
+            background: .gradient, color1: RGB(0.05, 0.03, 0.11), color2: RGB(0.13, 0.06, 0.17), angle: 60,
+            accent: RGB(0.94, 0.82, 0.62), font: .serif, corner: 42, trim: .stars)),
+        Theme(id: "car-walnut", name: "Walnut", look: Look(
+            background: .gradient, color1: RGB(0.17, 0.09, 0.05), color2: RGB(0.33, 0.19, 0.11), angle: 15,
+            accent: RGB(0.95, 0.80, 0.52), font: .serif, trim: .wood)),
+        Theme(id: "car-green", name: "Racing Green", look: Look(
+            background: .gradient, color1: RGB(0.01, 0.14, 0.09), color2: RGB(0.03, 0.25, 0.16), angle: 30,
+            accent: RGB(0.96, 0.90, 0.70), font: .serif, corner: 34, trim: .stripes)),
+        Theme(id: "car-electric", name: "Electric", look: Look(
+            background: .gradient, color1: RGB(0.94, 0.96, 0.98), color2: RGB(0.80, 0.87, 0.94), angle: 90,
+            accent: RGB(0.00, 0.28, 0.72), corner: 44, trim: .strip))
+    ]
 }

@@ -30,8 +30,11 @@ stays in memory and is gone when the app quits.
 
 ## Themes
 
-Settings > Themes has 13. Change one in Appearance, then press Save Current Look as Theme.
-Built-in themes live in `Sources/Themes.swift`.
+Settings > Themes has 13 essentials and 8 car themes, with racing stripes, carbon fibre,
+a rev counter, a cabin light strip, a starry roof and wood grain. Any theme can use those
+details: pick one under Appearance > Detail.
+
+Change a theme in Appearance, then press Save Current Look as Theme. Built-in themes live in `Sources/Themes.swift`.
 
 ## Add a feature without code
 

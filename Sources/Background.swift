@@ -10,6 +10,16 @@ struct IslandBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ZStack {
+            base
+            if look.trim != .none {
+                TrimLayer(trim: look.trim, ink: look.ink, accent: look.accent.color, moves: moves)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var base: some View {
         switch look.background {
         case .black:
             Color.black

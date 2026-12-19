@@ -22,7 +22,10 @@ struct ThemesPane: View {
         VStack(alignment: .leading, spacing: 12) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    Text("Essentials").font(.headline)
                     grid(Theme.builtIn, canDelete: false)
+                    Text("Cars").font(.headline)
+                    grid(Theme.cars, canDelete: false)
                     if !store.data.themes.isEmpty {
                         Text("Your themes").font(.headline)
                         grid(store.data.themes, canDelete: true)
@@ -217,6 +220,11 @@ struct LookPane: View {
                 }
                 .pickerStyle(.segmented)
                 backgroundOptions
+                Picker("Detail", selection: $store.data.look.trim) {
+                    ForEach(Trim.allCases, id: \.self) { trim in
+                        Text(trim.title).tag(trim)
+                    }
+                }
                 Toggle("Also use it when the island is closed", isOn: $store.data.useWhenClosed)
             }
             Section("Text and accent") {
