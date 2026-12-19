@@ -1,0 +1,73 @@
+# MyIsland
+
+A Dynamic Island for the Mac, written in Swift. Music, timers, files, calendar, to-dos
+and more around the notch, with themes and features you can add yourself.
+
+Needs macOS 14 or newer and Apple's free Command Line Tools.
+
+| Task | Command |
+|---|---|
+| Install or update | `bash build.sh` |
+| Remove | `bash build.sh --uninstall` |
+
+Open Settings from the gear in the island, or the capsule icon in the menu bar.
+
+## Using it
+
+- Point at the notch to open it, or set it to open on a click in Settings > General.
+- Swipe sideways with two fingers to change tabs. Escape closes it.
+- Click into a text field to type. Your current app stays active.
+- Two things at once? The second one gets its own small bubble.
+
+## Features
+
+| On from the start | Off until you switch it on |
+|---|---|
+| Music, Timer, File Shelf, Calendar, To-do, Battery, Volume and Headphones | Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
+
+Weather sends your city name to open-meteo.com and nothing else. Clipboard history
+stays in memory and is gone when the app quits.
+
+## Themes
+
+Settings > Themes has 13. Change one in Appearance, then press Save Current Look as Theme.
+Built-in themes live in `Sources/Themes.swift`.
+
+## Add a feature without code
+
+Settings > Features > Add Your Own. Three types:
+
+- **Command**: shows what a shell command prints, refreshed on a schedule. Test it before saving.
+- **Buttons**: open websites, apps, files or Apple Shortcuts.
+- **Note**: text you want in view.
+
+## Add a feature in Swift
+
+1. Copy `Sources/Features/CounterFeature.swift` and rename the types inside.
+2. Give it its own `id`, `name`, `icon` (an SF Symbol name), `summary` and `tint`.
+3. Add it to the list in `Sources/Features/AllFeatures.swift`.
+4. Run `bash build.sh`.
+
+What a feature can set:
+
+| Member | Use |
+|---|---|
+| `page()` | The view when the island is open, about 100 pt tall |
+| `compact` | Icon and text beside the notch when it is closed |
+| `showPeek(_:)` | Message that drops down from the closed island |
+| `options()`, `hasOptions` | Adds an Options button in Settings |
+| `badge()`, `hasBadge` | Small view at the top right |
+| `acceptsFiles`, `receive(files:)` | Take files dropped on the island |
+| `start()`, `stop()` | Feature switched on or off |
+| `islandOpened()`, `islandClosed()` | Start and stop work, so nothing runs unseen |
+
+Use `@Environment(\.ink)` and `@Environment(\.accent)` for colours, so the feature
+stays readable on any background. Ready-made parts are in `IslandView.swift`:
+`MessagePage`, `PillButton`, `CircleButton`, `RoundButton`, `WaveBars`, `IslandField`, `CountdownText`, `ProgressRing`,
+`LevelBar` and `Artwork`.
+
+## If the build fails
+
+Nothing installed is changed. The details are in `build-log.txt`.
+
+After each rebuild, macOS may ask again for permission for Calendar, Camera, Spotify or Music.

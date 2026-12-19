@@ -1,0 +1,248 @@
+// The base class for every feature. To make your own, copy CounterFeature.swift.
+
+import AppKit
+import Combine
+import SwiftUI
+
+// What a feature shows beside the notch while the island is closed.
+struct CompactItem: Equatable {
+    var icon = "circle.fill"        // SF Symbol, left side
+    var image: NSImage? = nil       // used instead of the icon
+    var text = ""                   // right side
+    var from: Date? = nil           // with until: shows a progress ring instead of the icon
+    var until: Date? = nil          // counts down to this time instead of showing text
+    var level: Double? = nil        // 0 to 1, shows a bar instead of text
+    var color: Color? = nil         // nil uses the accent colour
+    var animated = false            // moving waveform on the right
+    var priority = 10               // the highest one is shown
+    var bubble = true               // may sit in the small second bubble
+
+    // Space needed on each side of the notch.
+    var wing: CGFloat {
+        if animated { return 42 }
+        if level != nil { return 76 }
+        var sample = text
+        if let until { sample = clockText(until.timeIntervalSinceNow) }
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
+        let width = (sample as NSString).size(withAttributes: [.font: font]).width
+        return min(max(width.rounded(.up) + 30, 42), 136)
+    }
+}
+
+// A short message that drops down from the closed island.
+struct Peek: Equatable {
+    var title: String
+    var subtitle = ""
+}
+
+@MainActor
+class Feature: ObservableObject {
+    let id: String
+    let name: String
+    let icon: String
+    let summary: String         // one line, shown in Settings
+    let tint: Color             // icon colour in Settings
+    let onByDefault: Bool
+
+    // Set this to show something while the island is closed. nil shows nothing.
+    @Published var compact: CompactItem?
+    @Published private(set) var peek: Peek?
+
+    // Coloured light behind the open page.
+    @Published var glow: Color?
+
+    private var peekNumber = 0
+    private(set) var isRunning = false
+    private(set) var islandIsOpen = false
+
+    init(id: String, name: String, icon: String, summary: String = "",
+         tint: Color = .gray, onByDefault: Bool = true) {
+        self.id = id
+        self.name = name
+        self.icon = icon
+        self.summary = summary
+        self.tint = tint
+        self.onByDefault = onByDefault
+    }
+
+    // Override what you need.
+    func start() {}                                     // switched on, or app launched
+    func stop() {}                                      // switched off
+    func islandOpened() {}                              // good moment to refresh
+    func islandClosed() {}
+    var hasPage: Bool { true }                          // false: no tab in the island
+    func page() -> AnyView { AnyView(EmptyView()) }     // the open view, about 100 pt tall
+    var hasBadge: Bool { false }                        // true: shows badge() at the top right
+    func badge() -> AnyView { AnyView(EmptyView()) }
+    var hasOptions: Bool { false }                      // true: options() gets a button in Settings
+    func options() -> AnyView { AnyView(EmptyView()) }
+    var scrollsSideways: Bool { false }                 // true: swiping scrolls the page, not the tabs
+    var acceptsFiles: Bool { false }                    // true: files can be dropped on the island
+    func receive(files: [URL]) {}
+
+    final func showPeek(_ newPeek: Peek, seconds: Double = 3) {
+        peekNumber += 1
+        let mine = peekNumber
+        peek = newPeek
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            if mine == peekNumber { peek = nil }
+        }
+    }
+
+    // Called by FeatureHub.
+    final func setRunning(_ on: Bool) {
+        guard on != isRunning else { return }
+        isRunning = on
+        if on {
+            start()
+        } else {
+            stop()
+            compact = nil
+            peek = nil
+        }
+    }
+
+    final func setIslandOpen(_ open: Bool) {
+        islandIsOpen = open
+        guard isRunning else { return }
+        if open { islandOpened() } else { islandClosed() }
+    }
+}
+
+// Keeps the list of features in step with the settings.
+@MainActor
+final class FeatureHub: ObservableObject {
+    @Published private(set) var ordered: [Feature] = []
+
+    private let store: SettingsStore
+    private let builtIn: [Feature]
+    private var custom: [String: CustomFeature] = [:]
+    private var disabled: Set<String> = []
+    private var watchers: [AnyCancellable] = []
+    private var storeWatcher: AnyCancellable?
+
+    init(store: SettingsStore) {
+        self.store = store
+        self.builtIn = allFeatures()
+        registerNewFeatures()
+        apply(store.data)
+        storeWatcher = store.$data.dropFirst().sink { [weak self] data in
+            self?.apply(data)
+        }
+    }
+
+    var active: [Feature] {
+        ordered.filter { !disabled.contains($0.id) }
+    }
+
+    var pages: [Feature] {
+        active.filter { $0.hasPage }
+    }
+
+    var currentPage: Feature? {
+        let all = pages
+        return all.first(where: { $0.id == store.data.selectedPage }) ?? all.first
+    }
+
+    // Everything that wants to show while closed, most important first.
+    private var compactItems: [CompactItem] {
+        active.compactMap { $0.compact }.sorted { $0.priority > $1.priority }
+    }
+
+    var compactItem: CompactItem? { compactItems.first }
+
+    // The next one goes in a small bubble beside the island.
+    var bubbleItem: CompactItem? {
+        guard store.data.secondBubble else { return nil }
+        return compactItems.dropFirst().first(where: { $0.bubble })
+    }
+
+    var peek: Peek? {
+        guard store.data.songPeek else { return nil }
+        return active.compactMap { $0.peek }.first
+    }
+
+    var filesFeature: Feature? {
+        active.first(where: { $0.acceptsFiles })
+    }
+
+    // Moves to the next (1) or previous (-1) tab. Returns false at the ends.
+    @discardableResult
+    func movePage(by step: Int) -> Bool {
+        let all = pages
+        guard let current = currentPage,
+              let index = all.firstIndex(where: { $0 === current }),
+              all.indices.contains(index + step) else { return false }
+        store.data.selectedPage = all[index + step].id
+        return true
+    }
+
+    // Selects the tab of whatever is showing beside the notch.
+    func selectActivePage() {
+        var best: Feature?
+        for feature in pages {
+            guard let item = feature.compact, item.bubble else { continue }
+            if let top = best?.compact, top.priority >= item.priority { continue }
+            best = feature
+        }
+        if let best { store.data.selectedPage = best.id }
+    }
+
+    // Features seen for the first time start on or off, as they ask.
+    private func registerNewFeatures() {
+        var data = store.data
+        for feature in builtIn where !data.known.contains(feature.id) {
+            data.known.append(feature.id)
+            if !feature.onByDefault && !data.disabled.contains(feature.id) {
+                data.disabled.append(feature.id)
+            }
+        }
+        store.defaultsOff = builtIn.filter { !$0.onByDefault }.map { $0.id }
+        if data != store.data { store.data = data }
+    }
+
+    func setIslandOpen(_ open: Bool) {
+        for feature in active { feature.setIslandOpen(open) }
+    }
+
+    private func apply(_ data: SettingsData) {
+        var nextCustom: [String: CustomFeature] = [:]
+        var all = builtIn
+        for item in data.custom {
+            let feature: CustomFeature
+            if let old = custom[item.id], old.item == item {
+                feature = old
+            } else {
+                feature = CustomFeature(item: item)
+            }
+            nextCustom[item.id] = feature
+            all.append(feature)
+        }
+        for (id, old) in custom where nextCustom[id] !== old {
+            old.setRunning(false)
+        }
+        custom = nextCustom
+
+        var rank: [String: Int] = [:]
+        for (index, id) in data.order.enumerated() { rank[id] = index }
+        let sorted = all.enumerated().sorted { first, second in
+            let a = rank[first.element.id] ?? 1000 + first.offset
+            let b = rank[second.element.id] ?? 1000 + second.offset
+            return a < b
+        }.map { $0.element }
+
+        let off = Set(data.disabled)
+        let same = sorted.count == ordered.count && zip(sorted, ordered).allSatisfy { $0 === $1 }
+        if same && off == disabled { return }
+        disabled = off
+        ordered = sorted
+
+        watchers = sorted.map { feature in
+            feature.objectWillChange.sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+        }
+        for feature in sorted { feature.setRunning(!off.contains(feature.id)) }
+    }
+}

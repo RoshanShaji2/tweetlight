@@ -1,0 +1,22 @@
+// Every feature written in Swift is listed here. Add yours to the list.
+
+@MainActor
+func allFeatures() -> [Feature] {
+    [
+        MusicFeature(),
+        TimerFeature(),
+        ShelfFeature(),
+        CalendarFeature(),
+        ToDoFeature(),
+        WeatherFeature(),
+        StatsFeature(),
+        ClipboardFeature(),
+        NoteFeature(),
+        MirrorFeature(),
+        AwakeFeature(),
+        ColorFeature(),
+        BatteryFeature(),
+        VolumeFeature(),
+        CounterFeature()
+    ]
+}

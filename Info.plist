@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>MyIsland</string>
+  <key>CFBundleExecutable</key><string>MyIsland</string>
+  <key>CFBundleIdentifier</key><string>local.myisland.app</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>5.0</string>
+  <key>CFBundleVersion</key><string>5</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>MyIsland shows and controls the song playing in Spotify or Music.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>MyIsland shows your next events.</string>
+  <key>NSCameraUsageDescription</key><string>MyIsland shows your camera in the Mirror tab. Nothing is recorded.</string>
+</dict>
+</plist>
