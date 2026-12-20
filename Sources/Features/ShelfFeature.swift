@@ -2,28 +2,71 @@
 // Files stay where they are. The shelf only remembers the location.
 
 import AppKit
+import QuickLookThumbnailing
 import SwiftUI
 
 final class ShelfFeature: Feature {
     @Published private(set) var files: [URL] = []
+    @Published var keepsScreenshots: Bool {
+        didSet {
+            UserDefaults.standard.set(keepsScreenshots, forKey: "shelfScreenshots")
+            watchScreenshots()
+        }
+    }
+
     private static let key = "shelf"
+    private var watcher: ScreenshotWatcher?
 
     init() {
+        keepsScreenshots = UserDefaults.standard.object(forKey: "shelfScreenshots") as? Bool ?? true
         super.init(id: "shelf", name: "File Shelf", icon: "tray.full.fill",
-                   summary: "Drop files on the notch, drag them out later or AirDrop them", tint: .blue)
+                   summary: "Drop files on the notch, drag them out later or AirDrop them. Catches new screenshots", tint: .blue)
         let paths = UserDefaults.standard.stringArray(forKey: ShelfFeature.key) ?? []
         files = paths.map { URL(fileURLWithPath: $0) }
     }
 
-    override func start() { update(files) }
+    override func start() {
+        update(files)
+        watchScreenshots()
+    }
+
+    override func stop() {
+        watcher?.stop()
+        watcher = nil
+    }
+
+    override var hasOptions: Bool { true }
+
+    override func options() -> AnyView {
+        AnyView(ShelfOptions(feature: self))
+    }
+
+    private func watchScreenshots() {
+        guard isRunning, keepsScreenshots else {
+            watcher?.stop()
+            watcher = nil
+            return
+        }
+        guard watcher == nil else { return }
+        let next = ScreenshotWatcher { [weak self] files in self?.addScreenshots(files) }
+        watcher = next
+        next.start()
+    }
+
+    private func addScreenshots(_ new: [URL]) {
+        receive(files: new)
+        let title = new.count == 1 ? "Screenshot saved" : "\(new.count) screenshots saved"
+        showPeek(Peek(title: title, subtitle: "On the shelf"))
+    }
+
     override func islandOpened() { update(files) }
     override var acceptsFiles: Bool { true }
     override var scrollsSideways: Bool { true }
 
     override func receive(files new: [URL]) {
-        var next = files
-        for url in new where !next.contains(where: { $0.path == url.path }) { next.append(url) }
-        update(Array(next.suffix(30)))
+        // Newest first.
+        let added = new.filter { url in !files.contains(where: { $0.path == url.path }) }
+        update(Array((added + files).prefix(30)))
     }
 
     override func page() -> AnyView {
@@ -47,6 +90,37 @@ final class ShelfFeature: Feature {
         let item = existing.isEmpty ? nil
             : CompactItem(icon: icon, text: "\(existing.count)", priority: 3, bubble: false)
         if compact != item { compact = item }
+    }
+}
+
+struct ShelfOptions: View {
+    @ObservedObject var feature: ShelfFeature
+
+    var body: some View {
+        Toggle("Put new screenshots on the shelf", isOn: $feature.keepsScreenshots)
+        Text("The picture stays where macOS saved it. The shelf only points to it.")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+    }
+}
+
+// A small picture of the file, or its icon until that is ready.
+struct FileThumbnail: View {
+    var url: URL
+    @State private var image: NSImage?
+
+    var body: some View {
+        Image(nsImage: image ?? NSWorkspace.shared.icon(forFile: url.path))
+            .resizable()
+            .scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .frame(width: 60, height: 48)
+            .task(id: url) {
+                let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 60, height: 48),
+                                                           scale: 2, representationTypes: .thumbnail)
+                let result = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
+                image = result?.nsImage
+            }
     }
 }
 
@@ -85,9 +159,7 @@ struct ShelfPage: View {
 
     private func tile(_ url: URL) -> some View {
         VStack(spacing: 4) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                .resizable()
-                .frame(width: 48, height: 48)
+            FileThumbnail(url: url)
             Text(url.lastPathComponent)
                 .font(.system(size: 11))
                 .lineLimit(1)

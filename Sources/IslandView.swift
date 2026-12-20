@@ -34,11 +34,15 @@ final class IslandState: ObservableObject {
     var isPreview = false
     @Published var previewPage: String?
     @Published var previewPeek = false
+    @Published var previewVolume = false
 
     private let sampleStart = Date()
     private let sampleColor = Color(hue: 0.95, saturation: 0.6, brightness: 1)
 
     var compactItem: CompactItem? {
+        if isPreview && previewVolume {
+            return CompactItem(icon: "speaker.wave.2.fill", level: 0.65)
+        }
         if let item = hub.compactItem { return item }
         guard isPreview else { return nil }
         return CompactItem(icon: "music.note", color: sampleColor, animated: true)
@@ -325,6 +329,8 @@ struct CompactView: View {
             Artwork(image: item.image, size: 22)
         } else if let from = item.from, let until = item.until {
             ProgressRing(from: from, until: until, size: 18, line: 3)
+        } else if let fraction = item.fraction {
+            FractionRing(fraction: fraction, size: 18, line: 3)
         } else {
             Image(systemName: item.icon).foregroundStyle(item.color ?? accent)
         }
@@ -335,7 +341,7 @@ struct CompactView: View {
         if item.animated {
             WaveBars(album: item.color, height: 16)
         } else if let level = item.level {
-            LevelBar(level: level).frame(width: 46, height: 5)
+            VolumeHintView(level: level)
         } else if let end = item.until {
             CountdownText(end: end).foregroundStyle(item.color ?? accent)
         } else {
@@ -359,6 +365,8 @@ struct BubbleView: View {
                 Artwork(image: item.image, size: size * 0.62)
             } else if let from = item.from, let until = item.until {
                 ProgressRing(from: from, until: until, size: size * 0.58, line: 3)
+            } else if let fraction = item.fraction {
+                FractionRing(fraction: fraction, size: size * 0.58, line: 3)
             } else {
                 Image(systemName: item.icon)
                     .font(.system(size: size * 0.42, weight: .semibold))
@@ -763,6 +771,26 @@ struct CountdownText: View {
                 .lineLimit(1)
                 .fixedSize()
         }
+    }
+}
+
+// Fills up as something completes.
+struct FractionRing: View {
+    var fraction: Double        // 0 to 1
+    var size: CGFloat
+    var line: CGFloat
+    @Environment(\.accent) private var accent
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(accent.opacity(0.28), lineWidth: line)
+            Circle().trim(from: 0, to: CGFloat(min(max(fraction, 0), 1)))
+                .stroke(accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .padding(line / 2)
+        .frame(width: size, height: size)
+        .animation(.easeOut(duration: 0.4), value: fraction)
     }
 }
 

@@ -23,7 +23,7 @@ Open Settings from the gear in the island, or the capsule icon in the menu bar.
 
 | On from the start | Off until you switch it on |
 |---|---|
-| Music, Radio, Sound System, Car Dashboard, Timer, File Shelf, Calendar, To-do, Battery, Volume and Headphones | Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
+| Music, Radio, Sound System, Car Dashboard, Timer, File Shelf, Downloads, Headphone Battery, Stocks and Crypto, Calendar, To-do, Battery, Volume and Headphones | Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
 
 **Car Dashboard** shows real numbers: the rev meter is the processor, the speedometer is the
 download speed, fuel is the battery and temperature is memory use.
@@ -33,6 +33,18 @@ radio-browser.info, which also gets a count each time you play one.
 
 **Music** can look like a cassette, a record player or a car stereo: Appearance > Music.
 The moving bars follow play and pause, they don't measure the sound.
+
+**Sound System** has twelve volume controls, from a brushed metal knob to a mixer fader.
+Choose one under Appearance > Volume, or right-click the control. Scroll over it to change
+the volume, and double-click a knob to mute.
+
+**File Shelf** also catches new screenshots. Turn that off under its Options.
+
+**Downloads** and **Headphone Battery** only get a tab while there is something to show.
+
+**Stocks and Crypto** shows prices and nothing more. Crypto is from CoinGecko and needs no
+key. US stocks need your own free Finnhub key, for personal use. The key stays in a file on
+your Mac and is not part of exported settings.
 
 Weather sends your city name to open-meteo.com and nothing else. Clipboard history
 stays in memory and is gone when the app quits.
@@ -47,7 +59,7 @@ The top of Settings shows the real island, live: every change appears there as y
 Click its tabs to look around, or switch it to Closed or New song.
 
 Appearance is a full theme editor. It covers background, detail, text,
-buttons, tabs, corners, outline, shadow, music player, sound bars, glow, gauges, screens and
+buttons, tabs, corners, outline, shadow, music player, volume control, sound bars, glow, gauges, screens and
 motion. Undo your changes, update your own theme, or save the result as a new one. Built-in themes live in `Sources/Themes.swift`.
 
 ## Add a feature without code

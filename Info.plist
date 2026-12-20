@@ -7,13 +7,16 @@
   <key>CFBundleIdentifier</key><string>local.myisland.app</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>7.1</string>
-  <key>CFBundleVersion</key><string>10</string>
+  <key>CFBundleShortVersionString</key><string>8.1</string>
+  <key>CFBundleVersion</key><string>12</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>MyIsland shows and controls the song playing in Spotify or Music.</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>MyIsland shows your next events.</string>
   <key>NSCameraUsageDescription</key><string>MyIsland shows your camera in the Mirror tab. Nothing is recorded.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>MyIsland shows screenshots and files you put on the shelf.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>MyIsland shows download progress and files you put on the shelf.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>MyIsland shows files you put on the shelf.</string>
 </dict>
 </plist>

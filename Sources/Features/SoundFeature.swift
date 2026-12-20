@@ -11,6 +11,9 @@ final class SoundFeature: Feature {
 
     private var ticker: Timer?
 
+    // Changes the style from the island itself. Filled in by AppDelegate.
+    static var chooseStyle: (VolumeStyle) -> Void = { _ in }
+
     init() {
         super.init(id: "sound", name: "Sound System", icon: "hifispeaker.2.fill",
                    summary: "A volume knob, mute, and a switch between speakers and headphones", tint: .indigo)
@@ -41,6 +44,12 @@ final class SoundFeature: Feature {
         level = next
         if muted && next > 0 { setMuted(false) }
         AudioOutput.setVolume(next, of: selected)
+    }
+
+    // Two fingers or a scroll wheel over the control.
+    override func scrolled(up amount: Double, onLeft: Bool) {
+        guard onLeft, let level else { return }
+        setLevel(level + amount / 450)
     }
 
     func setMuted(_ on: Bool) {
@@ -75,11 +84,16 @@ struct SoundPage: View {
     @Environment(\.ink) private var ink
 
     var body: some View {
-        HStack(spacing: 24) {
-            VolumeKnob(level: feature.level ?? 0, dimmed: feature.muted || feature.level == nil) {
-                feature.setLevel($0)
-            }
-            .disabled(feature.level == nil)
+        HStack(spacing: 22) {
+            VolumeControl(level: feature.level ?? 0, isOff: feature.muted || feature.level == nil,
+                          change: { feature.setLevel($0) },
+                          toggleMute: { feature.setMuted(!feature.muted) })
+                .disabled(feature.level == nil)
+                .contextMenu {
+                    ForEach(VolumeStyle.allCases, id: \.self) { style in
+                        Button(style.title) { SoundFeature.chooseStyle(style) }
+                    }
+                }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(feature.level == nil ? "Volume is set on the device" : "Sound goes to")
@@ -125,78 +139,5 @@ struct SoundPage: View {
         }
         .buttonStyle(IslandButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-// Drag up or right to turn it up, down or left to turn it down.
-struct VolumeKnob: View {
-    var level: Double           // 0 to 1
-    var dimmed: Bool
-    var change: (Double) -> Void
-
-    @State private var start: Double?
-    @Environment(\.look) private var look
-    @Environment(\.ink) private var ink
-    @Environment(\.accent) private var accent
-
-    private let size: CGFloat = 114
-    private let sweep = 270.0
-
-    var body: some View {
-        ZStack {
-            dots
-            Circle()
-                .fill(LinearGradient(colors: [Color(white: 0.38), Color(white: 0.13)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 80, height: 80)
-                .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
-            Circle()
-                .fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.28)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 68, height: 68)
-            Capsule().fill(dimmed ? Color.gray : look.displayTint)
-                .frame(width: 4, height: 14)
-                .offset(y: -24)
-                .rotationEffect(.degrees(level * sweep - sweep / 2))
-            Text("\(Int((level * 100).rounded()))")
-                .font(.system(size: 18, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.white)
-        }
-        .frame(width: size, height: size)
-        .opacity(dimmed ? 0.6 : 1)
-        .contentShape(Circle())
-        .gesture(
-            DragGesture(minimumDistance: 1)
-                .onChanged { value in
-                    let from = start ?? level
-                    start = from
-                    let moved = Double(value.translation.width - value.translation.height)
-                    change(from + moved / 170)
-                }
-                .onEnded { _ in start = nil }
-        )
-        .accessibilityElement()
-        .accessibilityLabel("Volume")
-        .accessibilityValue("\(Int((level * 100).rounded())) percent")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: change(level + 0.06)
-            case .decrement: change(level - 0.06)
-            @unknown default: break
-            }
-        }
-    }
-
-    private var dots: some View {
-        ZStack {
-            ForEach(0..<28, id: \.self) { index in
-                let place = Double(index) / 27
-                Capsule()
-                    .fill(place <= level && level > 0 && !dimmed ? accent : ink.opacity(0.2))
-                    .frame(width: 2.5, height: 8)
-                    .offset(y: -size / 2 + 5)
-                    .rotationEffect(.degrees(place * sweep - sweep / 2))
-            }
-        }
     }
 }

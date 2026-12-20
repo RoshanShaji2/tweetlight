@@ -25,6 +25,17 @@ struct AudioOutput: Equatable, Identifiable {
         return status == noErr && found != 0 ? found : nil
     }
 
+    static func currentName() -> String? {
+        guard let device = current() else { return nil }
+        return name(of: device)
+    }
+
+    // Runs when the sound moves to other speakers or headphones.
+    static func watchCurrent(_ changed: @escaping @Sendable () -> Void) {
+        var target = address(kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal)
+        _ = AudioObjectAddPropertyListenerBlock(system, &target, DispatchQueue.main) { _, _ in changed() }
+    }
+
     static func use(_ device: AudioObjectID) {
         var target = address(kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal)
         var chosen = device

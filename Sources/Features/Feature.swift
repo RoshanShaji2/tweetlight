@@ -12,6 +12,7 @@ struct CompactItem: Equatable {
     var from: Date? = nil           // with until: shows a progress ring instead of the icon
     var until: Date? = nil          // counts down to this time instead of showing text
     var level: Double? = nil        // 0 to 1, shows a bar instead of text
+    var fraction: Double? = nil     // 0 to 1, shows a filling ring instead of the icon
     var color: Color? = nil         // nil uses the accent colour
     var animated = false            // moving waveform on the right
     var priority = 10               // the highest one is shown
@@ -77,6 +78,7 @@ class Feature: ObservableObject {
     var hasOptions: Bool { false }                      // true: options() gets a button in Settings
     func options() -> AnyView { AnyView(EmptyView()) }
     var scrollsSideways: Bool { false }                 // true: swiping scrolls the page, not the tabs
+    func scrolled(up amount: Double, onLeft: Bool) {}   // vertical scrolling over the open tab
     var acceptsFiles: Bool { false }                    // true: files can be dropped on the island
     func receive(files: [URL]) {}
 

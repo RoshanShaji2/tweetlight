@@ -227,6 +227,15 @@ struct Look: Codable, Equatable {
     var speed: Double = 1
     var bounce: Double = 0.24
     var softFocus = true                // content blurs in and out
+
+    // Volume
+    var volumeStyle: VolumeStyle = .ring
+    var volumeHint: VolumeHint = .bar   // beside the notch
+    var volumeNumber = true
+    var volumeUsesAccent = true
+    var volumeColor = RGB(1, 0.62, 0.04)
+    var knobUsesOwnColor = true         // the colour the style has in real life
+    var knobColor = RGB(0.22, 0.22, 0.23)
 }
 
 extension Look {
@@ -278,6 +287,13 @@ extension Look {
         box.fill(&speed, .speed)
         box.fill(&bounce, .bounce)
         box.fill(&softFocus, .softFocus)
+        box.fill(&volumeStyle, .volumeStyle)
+        box.fill(&volumeHint, .volumeHint)
+        box.fill(&volumeNumber, .volumeNumber)
+        box.fill(&volumeUsesAccent, .volumeUsesAccent)
+        box.fill(&volumeColor, .volumeColor)
+        box.fill(&knobUsesOwnColor, .knobUsesOwnColor)
+        box.fill(&knobColor, .knobColor)
     }
 
     // Same look? The photo only matters when it is the background.

@@ -63,6 +63,9 @@ final class PreviewModel: ObservableObject {
 
         if before.matches(after) {
             reactToOptions(from: old, to: new)
+        } else if before.volumeHint != after.volumeHint {
+            mode = .closed
+            state.previewVolume = true
         } else if before.closedCorner != after.closedCorner && old.baseTheme == new.baseTheme {
             mode = .closed
         } else if before.speed != after.speed || before.bounce != after.bounce
@@ -95,6 +98,9 @@ final class PreviewModel: ObservableObject {
             || a.tintProgress != b.tintProgress { return "music" }
         if a.wave != b.wave || a.waveTint != b.waveTint || a.glow != b.glow
             || a.glowStrength != b.glowStrength { return "music" }
+        if a.volumeStyle != b.volumeStyle || a.volumeNumber != b.volumeNumber
+            || a.volumeUsesAccent != b.volumeUsesAccent || a.volumeColor != b.volumeColor { return "sound" }
+        if a.knobUsesOwnColor != b.knobUsesOwnColor || a.knobColor != b.knobColor { return "sound" }
         if a.needleColor != b.needleColor { return "dashboard" }
         if a.displayUsesAccent != b.displayUsesAccent || a.displayColor != b.displayColor { return "radio" }
         if a.buttonShape != b.buttonShape || a.buttonFill != b.buttonFill { return "timer" }
@@ -104,6 +110,7 @@ final class PreviewModel: ObservableObject {
     private func update() {
         state.isOpen = mode == .open
         state.previewPeek = mode == .message
+        state.previewVolume = false
         hub.previewFeature = mode == .open ? state.page : nil
     }
 }

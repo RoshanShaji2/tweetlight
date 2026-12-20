@@ -70,7 +70,7 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
-        .frame(minWidth: 760, minHeight: 620)
+        .frame(minWidth: 820, minHeight: 620)
     }
 
     @ViewBuilder

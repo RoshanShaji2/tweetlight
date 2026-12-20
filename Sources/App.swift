@@ -113,6 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func applicationDidFinishLaunching(_ notification: Notification) {
         turnOffSmartTyping()
         store.showIsland = { [weak self] in self?.replayOpening() }
+        SoundFeature.chooseStyle = { [weak self] style in self?.store.data.look.volumeStyle = style }
         state.openSettings = { [weak self] in self?.showSettings() }
         makeMainMenu()
         makeStatusMenu()
@@ -328,6 +329,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             let y = event.scrollingDeltaY
             let began = event.phase.contains(.began)
             let moving = event.phase.contains(.changed)
+            // Fingers or wheel moving up, whichever way "natural scrolling" is set.
+            let up = (event.isDirectionInvertedFromDevice ? -y : y) * (event.hasPreciseScrollingDeltas ? 1 : 8)
+            if event.momentumPhase.isEmpty && abs(y) > abs(x) {
+                MainActor.assumeIsolated { self?.scrolledUp(up, window: window) }
+            }
             MainActor.assumeIsolated { self?.scrolled(x: x, y: y, began: began, moving: moving, window: window) }
             return event
         }
@@ -339,6 +345,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         showUntil = .distantPast
         closeIsland()
         return true
+    }
+
+    private func scrolledUp(_ amount: CGFloat, window: Int) {
+        guard state.isOpen, window == panel?.windowNumber else { return }
+        hub.currentPage?.scrolled(up: Double(amount), onLeft: NSEvent.mouseLocation.x < screenFrame.midX - 70)
     }
 
     private func scrolled(x: CGFloat, y: CGFloat, began: Bool, moving: Bool, window: Int) {
@@ -439,8 +450,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 rootView: SettingsView(store: store, hub: hub, island: state)))
             window.title = "MyIsland Settings"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.setContentSize(NSSize(width: 820, height: 780))
-            window.contentMinSize = NSSize(width: 760, height: 620)
+            window.setContentSize(NSSize(width: 860, height: 800))
+            window.contentMinSize = NSSize(width: 820, height: 620)
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()

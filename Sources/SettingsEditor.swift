@@ -5,7 +5,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum LookPart: String, CaseIterable {
-    case background, detail, text, shape, music, gauges, motion
+    case background, detail, text, shape, music, volume, gauges, motion
 
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum LookPart: String, CaseIterable {
         case .text: return "Text"
         case .shape: return "Shape"
         case .music: return "Music"
+        case .volume: return "Volume"
         case .gauges: return "Gauges"
         case .motion: return "Motion"
         }
@@ -49,6 +50,7 @@ struct LookPane: View {
             // Turn to a tab where this part is easy to see.
             switch part {
             case .music: preview.show(page: "music")
+            case .volume: preview.show(page: "sound")
             case .gauges: preview.show(page: "dashboard")
             case .text: preview.show(page: "timer")
             default: preview.mode = .open
@@ -99,6 +101,7 @@ struct LookPane: View {
         case .text: textControls
         case .shape: shapeControls
         case .music: musicControls
+        case .volume: volumeControls
         case .gauges: gaugeControls
         case .motion: motionControls
         }
@@ -268,6 +271,61 @@ struct LookPane: View {
             Toggle("Glow in the album’s colour", isOn: $store.data.look.glow)
             if look.glow { slider("Strength", \.glowStrength, 0.05...0.8, percent) }
         }
+    }
+
+    // MARK: Volume
+
+    @ViewBuilder
+    private var volumeControls: some View {
+        Section("Style") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
+                ForEach(VolumeStyle.allCases, id: \.self) { style in
+                    volumeCard(style)
+                }
+            }
+        }
+        Section("Colours") {
+            Toggle("Show the number", isOn: $store.data.look.volumeNumber)
+            Toggle("Lights in the accent colour", isOn: $store.data.look.volumeUsesAccent)
+            if !look.volumeUsesAccent { color("Light colour", \.volumeColor) }
+            Toggle("Original knob colour", isOn: $store.data.look.knobUsesOwnColor)
+            if !look.knobUsesOwnColor { color("Knob colour", \.knobColor) }
+        }
+        Section("Beside the notch") {
+            Picker("When the volume changes", selection: $store.data.look.volumeHint) {
+                ForEach(VolumeHint.allCases, id: \.self) { hint in
+                    Text(hint.title).tag(hint)
+                }
+            }
+        }
+    }
+
+    private func volumeCard(_ style: VolumeStyle) -> some View {
+        let isSelected = look.volumeStyle == style
+        return Button {
+            store.data.look.volumeStyle = style
+        } label: {
+            VStack(spacing: 6) {
+                VolumeFace(style: style, level: 0.65)
+                    .environment(\.look, look)
+                    .environment(\.ink, .white)
+                    .environment(\.accent, look.accentOnBlack)
+                    .foregroundStyle(.white)
+                    .scaleEffect(0.6)
+                    .frame(width: 96, height: 74)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(white: 0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: isSelected ? 3 : 0))
+                Text(style.title)
+                    .font(.callout)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .lineLimit(1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: Gauges
