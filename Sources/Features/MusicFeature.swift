@@ -268,12 +268,14 @@ func mainColor(of image: NSImage) -> Color? {
 
 struct MusicPage: View {
     @ObservedObject var feature: MusicFeature
-    @Environment(\.ink) private var ink
-    @Environment(\.playerStyle) private var style
+    @Environment(\.look) private var look
+    @Environment(\.isPreview) private var isPreview
+    @State private var sample = Track(player: .music, isPlaying: true, title: "Song title", artist: "Artist",
+                                      duration: 214, position: 62, readAt: Date(), artworkURL: "", id: "sample")
 
     var body: some View {
-        if let track = feature.track {
-            switch style {
+        if let track = feature.track ?? (isPreview ? sample : nil) {
+            switch look.player {
             case .modern:
                 player(track)
             case .cassette:
@@ -307,7 +309,7 @@ struct MusicPage: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                WaveBars(color: feature.glow ?? ink, height: 22, moves: track.isPlaying)
+                WaveBars(album: feature.glow, height: 22, moves: track.isPlaying)
             }
             ProgressLine(track: track) { feature.seek(to: $0) }
             TransportButtons(isPlaying: track.isPlaying, spacing: 24) { feature.control($0) }
@@ -321,6 +323,8 @@ struct ProgressLine: View {
     var seek: (Double) -> Void
     @State private var dragged: Double?
     @Environment(\.ink) private var ink
+    @Environment(\.accent) private var accent
+    @Environment(\.look) private var look
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -336,7 +340,7 @@ struct ProgressLine: View {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(ink.opacity(0.25))
-                    Capsule().fill(ink)
+                    Capsule().fill(look.tintProgress ? accent : ink)
                         .frame(width: proxy.size.width * CGFloat(fraction))
                 }
                 .frame(height: dragged == nil ? 6 : 9)

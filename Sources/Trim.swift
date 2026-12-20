@@ -20,20 +20,24 @@ enum Trim: String, Codable, CaseIterable {
 }
 
 struct TrimLayer: View {
-    var trim: Trim
-    var ink: Color
-    var accent: Color
+    var look: Look
     var moves: Bool
 
+    private var size: CGFloat { CGFloat(look.trimSize) }
+
     var body: some View {
-        switch trim {
+        switch look.trim {
         case .none: EmptyView()
-        case .stripes: StripesTrim(color: accent)
-        case .carbon: CarbonTrim()
-        case .gauge: GaugeTrim(ink: ink, moves: moves)
-        case .strip: StripTrim(color: accent)
-        case .stars: StarsTrim(moves: moves)
-        case .wood: WoodTrim()
+        case .stripes: StripesTrim(color: look.trimTint, strength: look.trimStrength, scale: size)
+        case .carbon: CarbonTrim(color: look.trimUsesAccent ? .white : look.trimColor.color,
+                                 strength: look.trimStrength, scale: size)
+        case .gauge: GaugeTrim(ink: look.trimUsesAccent ? look.ink : look.trimColor.color, red: look.needleColor.color,
+                                strength: look.trimStrength, scale: size, moves: moves)
+        case .strip: StripTrim(color: look.trimTint, strength: look.trimStrength, scale: size)
+        case .stars: StarsTrim(color: look.trimUsesAccent ? .white : look.trimColor.color,
+                               strength: look.trimStrength, scale: look.trimSize,
+                               speed: look.motionSpeed, moves: moves)
+        case .wood: WoodTrim(strength: look.trimStrength, scale: look.trimSize)
         }
     }
 }
@@ -43,12 +47,16 @@ private func isTall(_ size: CGSize) -> Bool { size.height > 50 }
 
 private struct StripesTrim: View {
     var color: Color
+    var strength: Double
+    var scale: CGFloat
 
     var body: some View {
         Canvas { context, size in
             guard isTall(size) else { return }
             let lean = size.height * 0.5
-            let bands: [(left: CGFloat, width: CGFloat)] = [(0.36, 0.055), (0.432, 0.016)]
+            let bands: [(left: CGFloat, width: CGFloat)] = [
+                (0.36, 0.055 * scale), (0.36 + 0.055 * scale + 0.017, 0.016 * scale)
+            ]
             for band in bands {
                 let x = size.width * band.left
                 let width = size.width * band.width
@@ -58,16 +66,20 @@ private struct StripesTrim: View {
                 path.addLine(to: CGPoint(x: x + width, y: size.height))
                 path.addLine(to: CGPoint(x: x, y: size.height))
                 path.closeSubpath()
-                context.fill(path, with: .color(color.opacity(0.18)))
+                context.fill(path, with: .color(color.opacity(min(0.18 * strength, 1))))
             }
         }
     }
 }
 
 private struct CarbonTrim: View {
+    var color: Color
+    var strength: Double
+    var scale: CGFloat
+
     var body: some View {
         Canvas { context, size in
-            let cell: CGFloat = 5
+            let cell = max(5 * scale, 2.5)
             var light = Path()
             var dark = Path()
             for row in 0..<Int(size.height / cell) + 1 {
@@ -77,8 +89,8 @@ private struct CarbonTrim: View {
                     if (row + column) % 4 < 2 { light.addRect(tile) } else { dark.addRect(tile) }
                 }
             }
-            context.fill(light, with: .color(.white.opacity(0.075)))
-            context.fill(dark, with: .color(.white.opacity(0.015)))
+            context.fill(light, with: .color(color.opacity(min(0.075 * strength, 1))))
+            context.fill(dark, with: .color(color.opacity(min(0.015 * strength, 1))))
         }
     }
 }
@@ -86,12 +98,15 @@ private struct CarbonTrim: View {
 // Ticks along the bottom that light up from left to right when the island opens.
 private struct GaugeTrim: View {
     var ink: Color
+    var red: Color
+    var strength: Double
+    var scale: CGFloat
     var moves: Bool
     @State private var lit: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GaugeTicks(lit: lit, ink: ink)
+        GaugeTicks(lit: lit, ink: ink, red: red, strength: strength, scale: scale)
             .onAppear {
                 if moves && !reduceMotion {
                     withAnimation(.easeOut(duration: 0.9).delay(0.1)) { lit = 1 }
@@ -105,6 +120,9 @@ private struct GaugeTrim: View {
 private struct GaugeTicks: View, Animatable {
     var lit: Double         // 0 to 1
     var ink: Color
+    var red: Color
+    var strength: Double
+    var scale: CGFloat
 
     var animatableData: Double {
         get { lit }
@@ -120,12 +138,12 @@ private struct GaugeTicks: View, Animatable {
             for index in 0...count {
                 let place = Double(index) / Double(count)
                 let isLong = index % 6 == 0
-                let height: CGFloat = isLong ? 10 : 6
+                let height: CGFloat = (isLong ? 10 : 6) * scale
                 let tick = CGRect(x: inset + CGFloat(index) * step - 0.8, y: size.height - 6 - height,
                                   width: 1.6, height: height)
-                let color = place > 0.8 ? Color(.sRGB, red: 1, green: 0.35, blue: 0.3, opacity: 1) : ink
-                let strength = place <= lit ? (isLong ? 0.9 : 0.6) : 0.15
-                context.fill(Path(roundedRect: tick, cornerRadius: 0.8), with: .color(color.opacity(strength)))
+                let color = place > 0.8 ? red : ink
+                let light = place <= lit ? (isLong ? 0.9 : 0.6) : 0.15
+                context.fill(Path(roundedRect: tick, cornerRadius: 0.8), with: .color(color.opacity(min(light * strength, 1))))
             }
         }
     }
@@ -133,16 +151,18 @@ private struct GaugeTicks: View, Animatable {
 
 private struct StripTrim: View {
     var color: Color
+    var strength: Double
+    var scale: CGFloat
 
     var body: some View {
         GeometryReader { proxy in
             if isTall(proxy.size) {
                 ZStack(alignment: .bottom) {
-                    LinearGradient(colors: [color.opacity(0), color.opacity(0.32)],
+                    LinearGradient(colors: [color.opacity(0), color.opacity(min(0.32 * strength, 1))],
                                    startPoint: .top, endPoint: .bottom)
                         .frame(height: min(70, proxy.size.height * 0.5))
                     Capsule().fill(color)
-                        .frame(height: 2.5)
+                        .frame(height: 2.5 * scale)
                         .shadow(color: color, radius: 6)
                         .padding(.horizontal, min(52, proxy.size.width * 0.18))
                         .padding(.bottom, 7)
@@ -154,6 +174,10 @@ private struct StripTrim: View {
 }
 
 private struct StarsTrim: View {
+    var color: Color
+    var strength: Double
+    var scale: Double
+    var speed: Double
     var moves: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -179,7 +203,7 @@ private struct StarsTrim: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.15, paused: !moves || reduceMotion)) { timeline in
-            let time = timeline.date.timeIntervalSinceReferenceDate
+            let time = timeline.date.timeIntervalSinceReferenceDate * speed
             Canvas { context, size in
                 // Fewer stars on the small theme cards.
                 let width = Double(size.width)
@@ -187,9 +211,11 @@ private struct StarsTrim: View {
                 let count = width > 300 ? StarsTrim.sky.count : 26
                 for star in StarsTrim.sky.prefix(count) {
                     let twinkle = 0.75 + 0.25 * sin(time * star.pace + star.x * 20)
-                    let dot = CGRect(x: star.x * width - star.radius, y: star.y * height - star.radius,
-                                     width: star.radius * 2, height: star.radius * 2)
-                    context.fill(Path(ellipseIn: dot), with: .color(.white.opacity(star.glow * twinkle)))
+                    let radius = star.radius * scale
+                    let dot = CGRect(x: star.x * width - radius, y: star.y * height - radius,
+                                     width: radius * 2, height: radius * 2)
+                    let light = min(star.glow * twinkle * strength, 1)
+                    context.fill(Path(ellipseIn: dot), with: .color(color.opacity(light)))
                 }
             }
         }
@@ -197,9 +223,12 @@ private struct StarsTrim: View {
 }
 
 private struct WoodTrim: View {
+    var strength: Double
+    var scale: Double
+
     var body: some View {
         Canvas { context, size in
-            let lines = max(Int(size.height / 9), 3)
+            let lines = max(Int(Double(size.height) / (9 * scale)), 3)
             for line in 0...lines {
                 let order = Double(line)
                 let base = Double(size.height) * order / Double(lines)
@@ -208,7 +237,8 @@ private struct WoodTrim: View {
                 for x in stride(from: 8.0, through: Double(size.width) + 8, by: 8) {
                     path.addLine(to: CGPoint(x: x, y: grain(x, order: order, base: base)))
                 }
-                let color = line % 2 == 0 ? Color.black.opacity(0.22) : Color.white.opacity(0.05)
+                let color = line % 2 == 0 ? Color.black.opacity(min(0.22 * strength, 1))
+                    : Color.white.opacity(min(0.05 * strength, 1))
                 context.stroke(path, with: .color(color), lineWidth: line % 3 == 0 ? 2.2 : 1.2)
             }
         }

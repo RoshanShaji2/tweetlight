@@ -250,6 +250,7 @@ struct RadioPage: View {
     @Environment(\.ink) private var ink
     @Environment(\.accent) private var accent
     @Environment(\.onAccent) private var onAccent
+    @Environment(\.look) private var look
 
     var body: some View {
         if feature.isSearching {
@@ -281,7 +282,7 @@ struct RadioPage: View {
     }
 
     private var display: some View {
-        let glow = displayColor(accent)
+        let glow = look.displayTint
         return VStack(spacing: 4) {
             HStack(spacing: 8) {
                 Text(feature.station?.name ?? "Empty. Press search to find a station")
@@ -294,7 +295,8 @@ struct RadioPage: View {
                 Text(feature.status.text).font(.system(size: 11, weight: .semibold))
             }
             .padding(.horizontal, 14)
-            TunerScale(place: (Double(feature.slot) + 0.5) / Double(RadioFeature.slots), color: glow)
+            TunerScale(place: (Double(feature.slot) + 0.5) / Double(RadioFeature.slots), color: glow,
+                       needle: look.needleColor.color)
                 .frame(height: 32)
         }
         .foregroundStyle(glow)
@@ -314,8 +316,8 @@ struct RadioPage: View {
                 .font(.system(size: 14, weight: .semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 34)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isSelected ? accent : ink.opacity(0.15)))
+                .background(RoundedRectangle(cornerRadius: look.buttonShape.radius(for: 34), style: .continuous)
+                    .fill(isSelected ? accent : ink.opacity(look.buttonFill)))
                 .foregroundStyle(isSelected ? onAccent : ink)
                 .opacity(isEmpty && !isSelected ? 0.6 : 1)
         }
@@ -379,6 +381,7 @@ struct RadioPage: View {
 struct TunerScale: View {
     var place: Double           // 0 to 1
     var color: Color
+    var needle: Color
 
     var body: some View {
         GeometryReader { proxy in
@@ -401,9 +404,9 @@ struct TunerScale: View {
                         }
                     }
                 }
-                Capsule().fill(Color(.sRGB, red: 1, green: 0.3, blue: 0.25, opacity: 1))
+                Capsule().fill(needle)
                     .frame(width: 2.5, height: 16)
-                    .shadow(color: .red.opacity(0.8), radius: 4)
+                    .shadow(color: needle.opacity(0.8), radius: 4)
                     .offset(x: 14 + (width - 28) * CGFloat(place) - 1.25)
             }
         }

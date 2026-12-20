@@ -17,17 +17,6 @@ enum PlayerStyle: String, Codable, CaseIterable {
     }
 }
 
-private struct PlayerStyleKey: EnvironmentKey {
-    static let defaultValue = PlayerStyle.modern
-}
-
-extension EnvironmentValues {
-    var playerStyle: PlayerStyle {
-        get { self[PlayerStyleKey.self] }
-        set { self[PlayerStyleKey.self] = newValue }
-    }
-}
-
 // Turns with the song, and stops where it is when the song pauses.
 struct Spinning<Content: View>: View {
     var track: Track
@@ -104,10 +93,11 @@ struct RecordPicture: View {
     var track: Track
     var image: NSImage?
     private let size: CGFloat = 112
+    @Environment(\.look) private var look
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(.sRGB, red: 0.05, green: 0.05, blue: 0.06, opacity: 1))
+            Circle().fill(look.recordColor.color)
             Canvas { context, area in
                 let center = CGPoint(x: area.width / 2, y: area.height / 2)
                 for step in 0..<9 {
@@ -157,6 +147,7 @@ struct RecordPicture: View {
 struct CassettePicture: View {
     var track: Track
     @Environment(\.accent) private var accent
+    @Environment(\.look) private var look
 
     private let paper = Color(.sRGB, red: 0.95, green: 0.92, blue: 0.84, opacity: 1)
 
@@ -164,7 +155,9 @@ struct CassettePicture: View {
         let progress = track.duration > 0 ? track.elapsed(at: Date()) / track.duration : 0
         ZStack {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(LinearGradient(colors: [Color(white: 0.26), Color(white: 0.16)],
+                .fill(look.cassetteColor.color)
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(LinearGradient(colors: [.white.opacity(0.08), .black.opacity(0.22)],
                                      startPoint: .top, endPoint: .bottom))
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
@@ -247,7 +240,7 @@ struct CassettePicture: View {
 struct StereoPlayer: View {
     @ObservedObject var feature: MusicFeature
     var track: Track
-    @Environment(\.accent) private var accent
+    @Environment(\.look) private var look
 
     var body: some View {
         VStack(spacing: 8) {
@@ -275,12 +268,7 @@ struct StereoPlayer: View {
         }
     }
 
-    private var readable: Color { displayColor(accent) }
-}
-
-// The screen of a stereo is always dark, so a dark accent turns into amber.
-func displayColor(_ accent: Color) -> Color {
-    RGB(accent).luminance < 0.2 ? Color(.sRGB, red: 1, green: 0.68, blue: 0.26, opacity: 1) : accent
+    private var readable: Color { look.displayTint }
 }
 
 struct DisplayGlass: ViewModifier {

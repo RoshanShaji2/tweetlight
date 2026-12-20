@@ -29,12 +29,12 @@ struct SystemMeter {
         }
         result.memory = memoryUsed()
 
-        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
+        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]
         if let values = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys),
            let total = values.volumeTotalCapacity, total > 0,
-           let free = values.volumeAvailableCapacityForImportantUsage {
+           let free = values.volumeAvailableCapacity {
             result.storage = 1 - Double(free) / Double(total)
-            result.storageFree = free
+            result.storageFree = Int64(free)
         }
 
         let bytes = networkBytes()

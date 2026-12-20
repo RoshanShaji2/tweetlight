@@ -87,4 +87,5 @@ struct Theme: Codable, Equatable, Identifiable {
             background: .color, color1: RGB(0.05, 0.05, 0.06),
             accent: RGB(1.00, 0.66, 0.22), font: .mono, corner: 28, player: .stereo))
     ]
+    static var all: [Theme] { builtIn + cars + music }
 }

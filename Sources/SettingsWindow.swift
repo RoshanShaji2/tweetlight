@@ -42,7 +42,14 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var store: SettingsStore
     @ObservedObject var hub: FeatureHub
+    @StateObject private var preview: PreviewModel
     @State private var page: SettingsPage? = .general
+
+    init(store: SettingsStore, hub: FeatureHub, island: IslandState) {
+        self.store = store
+        self.hub = hub
+        _preview = StateObject(wrappedValue: PreviewModel(store: store, hub: hub, island: island))
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -57,18 +64,21 @@ struct SettingsView: View {
             .listStyle(.sidebar)
             .frame(width: 188)
             Divider()
-            detail
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            VStack(spacing: 0) {
+                LivePreview(model: preview, state: preview.state, store: store, hub: hub)
+                detail
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
         }
-        .frame(minWidth: 720, minHeight: 520)
+        .frame(minWidth: 760, minHeight: 620)
     }
 
     @ViewBuilder
     private var detail: some View {
         switch page ?? .general {
         case .general: GeneralPane(store: store)
-        case .themes: ThemesPane(store: store)
-        case .appearance: LookPane(store: store)
+        case .themes: ThemesPane(store: store, page: $page)
+        case .appearance: LookPane(store: store, preview: preview)
         case .features: FeaturesPane(store: store, hub: hub)
         }
     }
@@ -151,9 +161,9 @@ struct GeneralPane: View {
             .pickerStyle(.segmented)
             if store.data.openMode == .hover {
                 Picker("Open", selection: $store.data.openDelay) {
-                    Text("Straight away").tag(0.02)
-                    Text("After a short pause").tag(0.12)
-                    Text("After a longer pause").tag(0.45)
+                    Text("Straight away").tag(0.0)
+                    Text("After a short pause").tag(0.06)
+                    Text("After a longer pause").tag(0.3)
                 }
             }
             Toggle("Start on what’s active, like a running timer", isOn: $store.data.openOnActive)

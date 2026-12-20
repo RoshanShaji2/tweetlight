@@ -122,7 +122,8 @@ struct DialGauge: View {
 
     private let size: CGFloat = 116
     private let sweep = 240.0
-    private let red = Color(.sRGB, red: 1, green: 0.32, blue: 0.28, opacity: 1)
+    @Environment(\.look) private var look
+    private var red: Color { look.needleColor.color }
 
     private var position: Double { min(max(value, 0), 1) }
 
@@ -193,6 +194,7 @@ struct LevelGauge: View {
 
     @Environment(\.ink) private var ink
     @Environment(\.accent) private var accent
+    @Environment(\.look) private var look
 
     private var isBad: Bool { lowIsBad ? value < 0.2 : value > 0.9 }
 
@@ -218,6 +220,6 @@ struct LevelGauge: View {
 
     private func color(_ index: Int) -> Color {
         guard Double(index) < (value * 12).rounded() else { return ink.opacity(0.16) }
-        return isBad ? Color(.sRGB, red: 1, green: 0.32, blue: 0.28, opacity: 1) : accent
+        return isBad ? look.needleColor.color : accent
     }
 }

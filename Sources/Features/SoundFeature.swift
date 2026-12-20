@@ -135,6 +135,7 @@ struct VolumeKnob: View {
     var change: (Double) -> Void
 
     @State private var start: Double?
+    @Environment(\.look) private var look
     @Environment(\.ink) private var ink
     @Environment(\.accent) private var accent
 
@@ -153,7 +154,7 @@ struct VolumeKnob: View {
                 .fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.28)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(width: 68, height: 68)
-            Capsule().fill(dimmed ? Color.gray : displayColor(accent))
+            Capsule().fill(dimmed ? Color.gray : look.displayTint)
                 .frame(width: 4, height: 14)
                 .offset(y: -24)
                 .rotationEffect(.degrees(level * sweep - sweep / 2))

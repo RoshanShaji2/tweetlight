@@ -68,8 +68,8 @@ class Feature: ObservableObject {
     // Override what you need.
     func start() {}                                     // switched on, or app launched
     func stop() {}                                      // switched off
-    func islandOpened() {}                              // good moment to refresh
-    func islandClosed() {}
+    func islandOpened() {}                              // this tab came on screen: refresh here
+    func islandClosed() {}                              // this tab left the screen: stop timers here
     var hasPage: Bool { true }                          // false: no tab in the island
     func page() -> AnyView { AnyView(EmptyView()) }     // the open view, about 100 pt tall
     var hasBadge: Bool { false }                        // true: shows badge() at the top right
@@ -121,6 +121,13 @@ final class FeatureHub: ObservableObject {
     private var disabled: Set<String> = []
     private var watchers: [AnyCancellable] = []
     private var storeWatcher: AnyCancellable?
+    private var islandIsOpen = false
+    private weak var visible: Feature?
+
+    // The tab on show in the Settings preview. It updates like a real one.
+    weak var previewFeature: Feature? {
+        didSet { updateVisible() }
+    }
 
     init(store: SettingsStore) {
         self.store = store
@@ -202,8 +209,19 @@ final class FeatureHub: ObservableObject {
         if data != store.data { store.data = data }
     }
 
+    // Only the tab you are looking at does any work, so the island opens fast.
     func setIslandOpen(_ open: Bool) {
-        for feature in active { feature.setIslandOpen(open) }
+        islandIsOpen = open
+        updateVisible()
+    }
+
+    func updateVisible() {
+        let next = islandIsOpen ? currentPage : previewFeature
+        guard next !== visible else { return }
+        let previous = visible
+        visible = next
+        previous?.setIslandOpen(false)
+        next?.setIslandOpen(true)
     }
 
     private func apply(_ data: SettingsData) {

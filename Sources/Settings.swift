@@ -62,7 +62,7 @@ enum PhotoSpot: String, Codable, CaseIterable {
 }
 
 enum TextTone: String, Codable, CaseIterable {
-    case auto, white, black
+    case auto, white, black, custom
 }
 
 enum FontChoice: String, Codable, CaseIterable {
@@ -83,6 +83,69 @@ enum FontChoice: String, Codable, CaseIterable {
         case .rounded: return .rounded
         case .serif: return .serif
         case .mono: return .monospaced
+        }
+    }
+}
+
+enum GradientKind: String, Codable, CaseIterable {
+    case linear, round
+
+    var title: String { self == .linear ? "Straight" : "Round" }
+}
+
+enum ButtonShape: String, Codable, CaseIterable {
+    case pill, rounded, square
+
+    var title: String {
+        switch self {
+        case .pill: return "Pill"
+        case .rounded: return "Rounded"
+        case .square: return "Square"
+        }
+    }
+
+    func radius(for height: CGFloat) -> CGFloat {
+        switch self {
+        case .pill: return height / 2
+        case .rounded: return height * 0.3
+        case .square: return 4
+        }
+    }
+}
+
+enum TabMark: String, Codable, CaseIterable {
+    case pill, line, none
+
+    var title: String {
+        switch self {
+        case .pill: return "Pill"
+        case .line: return "Line"
+        case .none: return "None"
+        }
+    }
+}
+
+enum WaveStyle: String, Codable, CaseIterable {
+    case bars, dots, line, none
+
+    var title: String {
+        switch self {
+        case .bars: return "Bars"
+        case .dots: return "Dots"
+        case .line: return "Wave"
+        case .none: return "None"
+        }
+    }
+}
+
+enum WaveTint: String, Codable, CaseIterable {
+    case album, accent, text
+
+    var title: String {
+        switch self {
+        case .album: return "Album"
+        case .accent: return "Accent"
+        case .text: return "Text"
         }
     }
 }
@@ -122,6 +185,48 @@ struct Look: Codable, Equatable {
     var glow = true                     // album colour behind the music page
     var trim: Trim = .none              // stripes, carbon and other details
     var player: PlayerStyle = .modern   // how the Music page looks
+
+    // Background
+    var gradientKind: GradientKind = .linear
+    var motionSpeed: Double = 1         // moving colours and stars
+
+    // Detail
+    var trimUsesAccent = true
+    var trimColor = RGB(1, 1, 1)
+    var trimStrength: Double = 1
+    var trimSize: Double = 1
+
+    // Text and buttons
+    var inkColor = RGB(1, 1, 1)         // with text colour "custom"
+    var buttonShape: ButtonShape = .pill
+    var buttonFill: Double = 0.15
+    var tabMark: TabMark = .pill
+
+    // Shape and edge
+    var flare: Double = 12              // curve at the top corners
+    var closedCorner: Double = 14
+    var outlineUsesAccent = true
+    var outlineColor = RGB(1, 1, 1)
+    var outlineWidth: Double = 1.5
+    var shadow: Double = 0.45
+
+    // Music
+    var glowStrength: Double = 0.34
+    var wave: WaveStyle = .bars
+    var waveTint: WaveTint = .album
+    var tintProgress = false            // song bar in the accent colour
+    var cassetteColor = RGB(0.21, 0.21, 0.21)
+    var recordColor = RGB(0.05, 0.05, 0.06)
+
+    // Screens and gauges
+    var displayUsesAccent = true
+    var displayColor = RGB(1, 0.68, 0.26)
+    var needleColor = RGB(1, 0.32, 0.28)
+
+    // Movement
+    var speed: Double = 1
+    var bounce: Double = 0.24
+    var softFocus = true                // content blurs in and out
 }
 
 extension Look {
@@ -145,6 +250,34 @@ extension Look {
         box.fill(&glow, .glow)
         box.fill(&trim, .trim)
         box.fill(&player, .player)
+        box.fill(&gradientKind, .gradientKind)
+        box.fill(&motionSpeed, .motionSpeed)
+        box.fill(&trimUsesAccent, .trimUsesAccent)
+        box.fill(&trimColor, .trimColor)
+        box.fill(&trimStrength, .trimStrength)
+        box.fill(&trimSize, .trimSize)
+        box.fill(&inkColor, .inkColor)
+        box.fill(&buttonShape, .buttonShape)
+        box.fill(&buttonFill, .buttonFill)
+        box.fill(&tabMark, .tabMark)
+        box.fill(&flare, .flare)
+        box.fill(&closedCorner, .closedCorner)
+        box.fill(&outlineUsesAccent, .outlineUsesAccent)
+        box.fill(&outlineColor, .outlineColor)
+        box.fill(&outlineWidth, .outlineWidth)
+        box.fill(&shadow, .shadow)
+        box.fill(&glowStrength, .glowStrength)
+        box.fill(&wave, .wave)
+        box.fill(&waveTint, .waveTint)
+        box.fill(&tintProgress, .tintProgress)
+        box.fill(&cassetteColor, .cassetteColor)
+        box.fill(&recordColor, .recordColor)
+        box.fill(&displayUsesAccent, .displayUsesAccent)
+        box.fill(&displayColor, .displayColor)
+        box.fill(&needleColor, .needleColor)
+        box.fill(&speed, .speed)
+        box.fill(&bounce, .bounce)
+        box.fill(&softFocus, .softFocus)
     }
 
     // Same look? The photo only matters when it is the background.
@@ -162,11 +295,12 @@ extension Look {
 struct SettingsData: Codable, Equatable {
     var look = Look()
     var themes: [Theme] = []            // the user's own themes
+    var baseTheme = "classic"           // the theme the look started from
     var useWhenClosed = false
     var openWidth: Double = 520
 
     var openMode: OpenMode = .hover
-    var openDelay: Double = 0.12        // seconds
+    var openDelay: Double = 0.06        // seconds
     var openOnActive = false
     var swipeTabs = true
     var display: DisplayChoice = .notch
@@ -193,6 +327,7 @@ extension SettingsData {
             look = old      // version 2 kept these values at the top level
         }
         box.fill(&themes, .themes)
+        box.fill(&baseTheme, .baseTheme)
         box.fill(&useWhenClosed, .useWhenClosed)
         box.fill(&openWidth, .openWidth)
         box.fill(&openDelay, .openDelay)
@@ -215,8 +350,9 @@ extension SettingsData {
 @MainActor
 final class SettingsStore: ObservableObject {
     @Published var data: SettingsData {
-        didSet { save() }
+        didSet { saveSoon() }
     }
+    private var saveTask: Task<Void, Never>?
 
     private static let key = "settings"
     private var photoCache: [String: NSImage] = [:]
@@ -235,7 +371,16 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    private func save() {
+    // Dragging a slider changes the settings many times a second. Write once, after it.
+    private func saveSoon() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            if !Task.isCancelled { self?.save() }
+        }
+    }
+
+    func save() {
         if let encoded = try? JSONEncoder().encode(data) {
             UserDefaults.standard.set(encoded, forKey: SettingsStore.key)
         }
@@ -296,6 +441,9 @@ final class SettingsStore: ObservableObject {
         data.look.corner = max(data.look.corner, 38)
     }
 
+    // Opens the real island for a moment. Filled in by AppDelegate.
+    var showIsland: () -> Void = {}
+
     // MARK: Backup
 
     func exportSettings(to url: URL) -> Bool {
@@ -336,14 +484,47 @@ final class SettingsStore: ObservableObject {
         var next = theme.look
         if next.photoFile.isEmpty { next.photoFile = data.look.photoFile }
         let old = data.look.photoFile
-        data.look = next
+        var changed = data
+        changed.look = next
+        changed.baseTheme = theme.id
+        data = changed
         removePhotoIfUnused(old)
     }
 
-    func saveTheme(named name: String) {
+    // The theme the current look started from, and whether it was changed since.
+    var baseTheme: Theme? {
+        (Theme.all + data.themes).first(where: { $0.id == data.baseTheme })
+    }
+
+    var ownBaseTheme: Theme? {
+        data.themes.first(where: { $0.id == data.baseTheme })
+    }
+
+    var isChanged: Bool {
+        guard let base = baseTheme else { return false }
+        return !data.look.matches(base.look)
+    }
+
+    private var lookToSave: Look {
         var look = data.look
         if look.background != .photo { look.photoFile = "" }
-        data.themes.append(Theme(id: UUID().uuidString, name: name, look: look))
+        return look
+    }
+
+    func saveTheme(named name: String) {
+        let theme = Theme(id: UUID().uuidString, name: name, look: lookToSave)
+        var changed = data
+        changed.themes.append(theme)
+        changed.baseTheme = theme.id
+        data = changed
+    }
+
+    // Writes the current look over one of the user's own themes.
+    func updateOwnTheme() {
+        guard let index = data.themes.firstIndex(where: { $0.id == data.baseTheme }) else { return }
+        let old = data.themes[index].look.photoFile
+        data.themes[index].look = lookToSave
+        removePhotoIfUnused(old)
     }
 
     func deleteTheme(_ theme: Theme) {

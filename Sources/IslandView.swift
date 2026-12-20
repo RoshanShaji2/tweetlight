@@ -28,6 +28,52 @@ final class IslandState: ObservableObject {
         self.hub = hub
     }
 
+    // MARK: What is on show
+
+    // The preview in Settings uses samples when nothing is happening.
+    var isPreview = false
+    @Published var previewPage: String?
+    @Published var previewPeek = false
+
+    private let sampleStart = Date()
+    private let sampleColor = Color(hue: 0.95, saturation: 0.6, brightness: 1)
+
+    var compactItem: CompactItem? {
+        if let item = hub.compactItem { return item }
+        guard isPreview else { return nil }
+        return CompactItem(icon: "music.note", color: sampleColor, animated: true)
+    }
+
+    var bubbleItem: CompactItem? {
+        if let item = hub.bubbleItem { return item }
+        guard isPreview, store.data.secondBubble else { return nil }
+        return CompactItem(icon: "timer", from: sampleStart, until: sampleStart.addingTimeInterval(1500))
+    }
+
+    var peek: Peek? {
+        guard isPreview else { return hub.peek }
+        return previewPeek && store.data.songPeek ? Peek(title: "Song title", subtitle: "Artist") : nil
+    }
+
+    var page: Feature? {
+        if isPreview, let chosen = hub.ordered.first(where: { $0.id == previewPage }) { return chosen }
+        return hub.currentPage
+    }
+
+    var glow: Color? {
+        if let color = page?.glow { return color }
+        return isPreview && page?.id == "music" ? sampleColor : nil
+    }
+
+    func select(_ feature: Feature) {
+        if isPreview {
+            previewPage = feature.id
+            hub.previewFeature = feature
+        } else {
+            store.data.selectedPage = feature.id
+        }
+    }
+
     // Without a notch the island floats just below the edge of the screen.
     var topGap: CGFloat { hasNotch ? 0 : 5 }
 
@@ -35,9 +81,9 @@ final class IslandState: ObservableObject {
         if isOpen {
             return CGSize(width: CGFloat(store.data.openWidth), height: notch.height + IslandLayout.pageHeight)
         }
-        let wing = hub.compactItem?.wing ?? 0
+        let wing = compactItem?.wing ?? 0
         let width = notch.width + wing * 2
-        if hub.peek != nil {
+        if peek != nil {
             return CGSize(width: max(width, 340), height: notch.height + IslandLayout.peekHeight)
         }
         if isHinting { return CGSize(width: width + 12, height: notch.height + 4) }
@@ -108,7 +154,7 @@ struct SoftAppear: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .blur(radius: hidden ? 10 : 0)
+            .blur(radius: hidden ? 6 : 0)
             .scaleEffect(hidden ? 0.92 : 1, anchor: .top)
             .opacity(hidden ? 0 : 1)
     }
@@ -128,8 +174,9 @@ struct IslandView: View {
 
     private var motion: Animation? {
         if reduceMotion { return nil }
-        return state.isOpen ? .spring(response: 0.46, dampingFraction: 0.74)
-            : .spring(response: 0.38, dampingFraction: 0.84)
+        let pace = max(look.speed, 0.2)
+        return state.isOpen ? .spring(response: 0.34 / pace, dampingFraction: 1 - look.bounce)
+            : .spring(response: 0.28 / pace, dampingFraction: max(1 - look.bounce, 0.86))
     }
 
     private var look: Look { store.data.look }
@@ -149,20 +196,21 @@ struct IslandView: View {
     private var shape: IslandShape {
         let floating = !state.hasNotch
         if state.isOpen {
-            return IslandShape(flare: 12, corner: CGFloat(look.corner), floating: floating)
+            return IslandShape(flare: CGFloat(look.flare), corner: CGFloat(look.corner), floating: floating)
         }
-        return IslandShape(flare: 6, corner: hub.peek == nil ? 14 : 24, floating: floating)
+        return IslandShape(flare: CGFloat(look.flare) / 2,
+                           corner: state.peek == nil ? CGFloat(look.closedCorner) : 24, floating: floating)
     }
 
     // Light from the album cover, behind the open page.
     private var glow: Color? {
-        guard state.isOpen, look.glow, look.ink == .white else { return nil }
-        return hub.currentPage?.glow
+        guard state.isOpen, look.glow, look.hasLightInk else { return nil }
+        return state.glow
     }
 
     var body: some View {
         let size = state.size
-        let bubble = state.isOpen || hub.peek != nil ? nil : hub.bubbleItem
+        let bubble = state.isOpen || state.peek != nil ? nil : state.bubbleItem
         ZStack(alignment: .top) {
             island(size)
             if let bubble {
@@ -174,9 +222,10 @@ struct IslandView: View {
         .foregroundStyle(ink)
         .environment(\.ink, ink)
         .environment(\.accent, accent)
-        .environment(\.playerStyle, look.player)
+        .environment(\.look, look)
+        .environment(\.isPreview, state.isPreview)
         .environment(\.onAccent, look.accent.luminance > 0.18 ? .black : .white)
-        .environment(\.colorScheme, ink == .white ? .dark : .light)
+        .environment(\.colorScheme, !showsBackground || look.hasLightInk ? .dark : .light)
         .animation(motion, value: size)
         .animation(motion, value: state.isOpen)
         .animation(motion, value: bubble)
@@ -186,34 +235,38 @@ struct IslandView: View {
         .ignoresSafeArea()
     }
 
-    private var lifted: Bool { state.isOpen || hub.peek != nil }
+    private var lifted: Bool { state.isOpen || state.peek != nil }
 
     private func island(_ size: CGSize) -> some View {
         ZStack(alignment: .top) {
             Color.black
             if showsBackground {
+                // Always drawn at full size and cut to shape. Redrawing it for every
+                // step of the opening animation would make that stutter.
                 IslandBackground(look: look, photo: store.photo(for: look), moves: state.isOpen)
+                    .frame(width: CGFloat(store.data.openWidth),
+                           height: state.notch.height + IslandLayout.pageHeight)
             }
             if let glow {
-                RadialGradient(colors: [glow.opacity(0.34), glow.opacity(0)],
+                RadialGradient(colors: [glow.opacity(look.glowStrength), glow.opacity(0)],
                                center: UnitPoint(x: 0.12, y: 0.45),
                                startRadius: 0, endRadius: size.width * 0.62)
                     .transition(.opacity)
             }
             content
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: size.width, height: size.height, alignment: .top)
         .clipShape(shape)
         .background {
             // Glass needs to see the desktop, so it gets no shadow.
             if look.background != .glass {
                 shape.fill(Color.black)
-                    .shadow(color: .black.opacity(lifted ? 0.45 : 0), radius: 16, y: 8)
+                    .shadow(color: .black.opacity(lifted ? look.shadow : 0), radius: 16, y: 8)
             }
         }
         .overlay {
             if showsBackground && look.outline > 0 {
-                shape.stroke(accent.opacity(look.outline), lineWidth: 1.5)
+                shape.stroke(look.outlineTint.opacity(look.outline), lineWidth: CGFloat(look.outlineWidth))
             } else if lifted {
                 // A faint edge, so black stands out on dark wallpapers.
                 shape.stroke(LinearGradient(colors: [.white.opacity(0), .white.opacity(0.16)],
@@ -232,11 +285,11 @@ struct IslandView: View {
         if state.isOpen {
             OpenView(state: state, store: store, hub: hub)
                 .fontDesign(look.font.design)
-                .transition(reduceMotion ? .opacity : .soft)
+                .transition(reduceMotion || !look.softFocus ? .opacity : .soft)
         } else {
             VStack(spacing: 0) {
-                CompactView(item: hub.compactItem, height: state.notch.height)
-                if let peek = hub.peek {
+                CompactView(item: state.compactItem, height: state.notch.height)
+                if let peek = state.peek {
                     PeekView(peek: peek).transition(reduceMotion ? .opacity : .soft)
                 }
             }
@@ -280,7 +333,7 @@ struct CompactView: View {
     @ViewBuilder
     private func trailing(_ item: CompactItem) -> some View {
         if item.animated {
-            WaveBars(color: item.color ?? ink, height: 16)
+            WaveBars(album: item.color, height: 16)
         } else if let level = item.level {
             LevelBar(level: level).frame(width: 46, height: 5)
         } else if let end = item.until {
@@ -340,6 +393,8 @@ struct OpenView: View {
     @ObservedObject var store: SettingsStore
     @ObservedObject var hub: FeatureHub
     @Environment(\.ink) private var ink
+    @Environment(\.accent) private var accent
+    @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabs
 
@@ -355,18 +410,18 @@ struct OpenView: View {
         }
         .padding(.horizontal, 26)
         .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82),
-                   value: hub.currentPage?.id)
+                   value: state.page?.id)
         .frame(width: CGFloat(store.data.openWidth),
                height: state.notch.height + IslandLayout.pageHeight)
     }
 
     @ViewBuilder
     private var page: some View {
-        if let feature = hub.currentPage {
+        if let feature = state.page {
             feature.page()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .id(feature.id)
-                .transition(reduceMotion ? .opacity : .soft)
+                .transition(reduceMotion || !look.softFocus ? .opacity : .soft)
         } else {
             Text("All features are off. Turn one on in Settings.")
                 .font(.system(size: 13))
@@ -383,8 +438,8 @@ struct OpenView: View {
                         }
                     }
                 }
-                .onAppear { scroller.scrollTo(hub.currentPage?.id ?? "") }
-                .onChange(of: store.data.selectedPage) { _, page in
+                .onAppear { scroller.scrollTo(state.page?.id ?? "") }
+                .onChange(of: state.page?.id ?? "") { _, page in
                     withAnimation(.easeOut(duration: 0.2)) { scroller.scrollTo(page, anchor: .center) }
                 }
             }
@@ -411,18 +466,26 @@ struct OpenView: View {
     }
 
     private func tab(_ feature: Feature) -> some View {
-        let selected = hub.currentPage === feature
+        let selected = state.page === feature
         return Button {
-            store.data.selectedPage = feature.id
+            state.select(feature)
         } label: {
             Image(systemName: feature.icon)
                 .font(.system(size: 13, weight: .semibold))
                 .frame(width: 27, height: 23)
                 .opacity(selected ? 1 : 0.6)
                 .background {
-                    if selected {
-                        Capsule().fill(ink.opacity(0.2))
+                    if selected && look.tabMark == .pill {
+                        RoundedRectangle(cornerRadius: look.buttonShape.radius(for: 23), style: .continuous)
+                            .fill(ink.opacity(0.2))
                             .matchedGeometryEffect(id: "selected", in: tabs)
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    if selected && look.tabMark == .line {
+                        Capsule().fill(accent)
+                            .frame(width: 14, height: 2.5)
+                            .matchedGeometryEffect(id: "line", in: tabs)
                     }
                 }
         }
@@ -472,6 +535,7 @@ struct PillButton: View {
     @Environment(\.ink) private var ink
     @Environment(\.accent) private var accent
     @Environment(\.onAccent) private var onAccent
+    @Environment(\.look) private var look
 
     var body: some View {
         Button(action: action) {
@@ -482,7 +546,10 @@ struct PillButton: View {
                 .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity)
                 .frame(height: 34)
-                .background(Capsule().fill(filled ? accent : ink.opacity(0.15)))
+                .background(
+                    RoundedRectangle(cornerRadius: look.buttonShape.radius(for: 34), style: .continuous)
+                        .fill(filled ? accent : ink.opacity(look.buttonFill))
+                )
                 .foregroundStyle(filled ? onAccent : ink)
         }
         .buttonStyle(IslandButtonStyle(lifts: true))
@@ -496,6 +563,7 @@ struct CircleButton: View {
     var tint: Color?            // nil gives a neutral button
     var action: () -> Void
     @Environment(\.ink) private var ink
+    @Environment(\.look) private var look
 
     var body: some View {
         Button(action: action) {
@@ -503,7 +571,10 @@ struct CircleButton: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(tint ?? ink)
                 .frame(width: 54, height: 54)
-                .background(Circle().fill((tint ?? ink).opacity(tint == nil ? 0.15 : 0.28)))
+                .background(
+                    RoundedRectangle(cornerRadius: look.buttonShape.radius(for: 54), style: .continuous)
+                        .fill((tint ?? ink).opacity(tint == nil ? look.buttonFill : 0.28))
+                )
         }
         .buttonStyle(IslandButtonStyle(lifts: true))
         .accessibilityLabel(label)
@@ -539,38 +610,80 @@ struct MessagePage: View {
     }
 }
 
-// The moving sound bars from the iPhone island.
+// The moving sound bars from the iPhone island, in the style the theme picks.
 struct WaveBars: View {
-    var color: Color
+    var album: Color?
     var height: CGFloat
     var moves = true
+    @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let shape: [Double] = [0.55, 0.85, 1.0, 0.75, 0.5]
+    private static let peaks: [Double] = [0.55, 0.85, 1.0, 0.75, 0.5]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.12, paused: reduceMotion || !moves)) { context in
-            bars(at: context.date.timeIntervalSinceReferenceDate)
-                .animation(.linear(duration: 0.12), value: context.date)
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
-    }
-
-    private func bars(at time: Double) -> some View {
-        HStack(spacing: 2.5) {
-            ForEach(0..<5, id: \.self) { index in
-                Capsule().fill(color).frame(width: 2.8, height: barHeight(index, at: time))
+        if look.wave != .none {
+            TimelineView(.animation(minimumInterval: 0.12, paused: reduceMotion || !moves)) { timeline in
+                picture(at: timeline.date.timeIntervalSinceReferenceDate)
+                    .animation(.linear(duration: 0.12), value: timeline.date)
             }
+            .frame(height: height)
+            .accessibilityHidden(true)
         }
     }
 
-    private func barHeight(_ index: Int, at time: Double) -> CGFloat {
-        guard moves else { return 3 }
+    private var color: Color { look.waveColor(album: album) }
+
+    @ViewBuilder
+    private func picture(at time: Double) -> some View {
+        switch look.wave {
+        case .bars:
+            HStack(spacing: 2.5) {
+                ForEach(0..<5, id: \.self) { index in
+                    Capsule().fill(color)
+                        .frame(width: 2.8, height: max(height * level(index, at: time), 3))
+                }
+            }
+        case .dots:
+            HStack(spacing: 3) {
+                ForEach(0..<4, id: \.self) { index in
+                    Circle().fill(color)
+                        .opacity(0.3 + 0.7 * Double(level(index, at: time)))
+                        .frame(width: 4, height: 4)
+                }
+            }
+        case .line:
+            WaveLine(color: color, phase: time * 5, lift: moves ? 1 : 0.1)
+                .frame(width: 26)
+        case .none:
+            EmptyView()
+        }
+    }
+
+    private func level(_ index: Int, at time: Double) -> CGFloat {
+        guard moves else { return 0.1 }
         let speed = 5.2 + Double(index) * 1.1
         let wave = abs(sin(time * speed + Double(index) * 1.7))
-        let part = 0.25 + 0.75 * wave * WaveBars.shape[index]
-        return height * CGFloat(part)
+        return CGFloat(0.25 + 0.75 * wave * WaveBars.peaks[index])
+    }
+}
+
+private struct WaveLine: View {
+    var color: Color
+    var phase: Double
+    var lift: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let middle = Double(size.height) / 2
+            let reach = middle * 0.8 * lift
+            var path = Path()
+            for x in stride(from: 0.0, through: Double(size.width), by: 1.5) {
+                let edge = sin(x / Double(size.width) * Double.pi)
+                let point = CGPoint(x: x, y: middle + sin(x * 0.55 + phase) * reach * edge)
+                if x == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        }
     }
 }
 
@@ -579,13 +692,17 @@ struct RoundButton: View {
     var label: String
     var action: () -> Void
     @Environment(\.ink) private var ink
+    @Environment(\.look) private var look
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .semibold))
                 .frame(width: 34, height: 34)
-                .background(Circle().fill(ink.opacity(0.15)))
+                .background(
+                    RoundedRectangle(cornerRadius: look.buttonShape.radius(for: 34), style: .continuous)
+                        .fill(ink.opacity(look.buttonFill))
+                )
         }
         .buttonStyle(IslandButtonStyle(lifts: true))
         .accessibilityLabel(label)
@@ -598,6 +715,7 @@ struct IslandField: View {
     @Binding var text: String
     var submit: () -> Void
     @Environment(\.ink) private var ink
+    @Environment(\.look) private var look
 
     var body: some View {
         TextField(prompt, text: $text, prompt: Text(prompt).foregroundColor(ink.opacity(0.65)))
@@ -606,7 +724,10 @@ struct IslandField: View {
             .onSubmit(submit)
             .padding(.horizontal, 14)
             .frame(height: 34)
-            .background(Capsule().fill(ink.opacity(0.12)))
+            .background(
+                RoundedRectangle(cornerRadius: look.buttonShape.radius(for: 34), style: .continuous)
+                    .fill(ink.opacity(look.buttonFill))
+            )
     }
 }
 

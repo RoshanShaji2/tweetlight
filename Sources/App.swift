@@ -84,7 +84,7 @@ final class Core {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private let core = Core()
     private var store: SettingsStore { core.store }
     private var hub: FeatureHub { core.hub }
@@ -105,9 +105,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var waitForLeave = false
     private var swipe: CGFloat = 0
     private var swiped = false
+    private var pointerWatcher: Timer?
+    private var showUntil = Date.distantPast
+    private var shownOverFullScreen = true
+    private var shownPage = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         turnOffSmartTyping()
+        store.showIsland = { [weak self] in self?.replayOpening() }
         state.openSettings = { [weak self] in self?.showSettings() }
         makeMainMenu()
         makeStatusMenu()
@@ -124,6 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in self?.pointerEvent(type) }
         }
         watchKeysAndSwipes()
+        shownOverFullScreen = store.data.overFullScreen
+        shownPage = store.data.selectedPage
         dataWatcher = store.$data.dropFirst().sink { [weak self] data in
             self?.settingsChanged(data)
         }
@@ -132,7 +139,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if store.data.seenVersion < 5 {
             store.updateCorners()
-            store.data.seenVersion = 5
+        }
+        if store.data.seenVersion < 7 {
+            let themes = Theme.all + store.data.themes
+            if let match = themes.first(where: { $0.look.matches(store.data.look) }) {
+                store.data.baseTheme = match.id
+            }
+            store.data.openDelay = store.data.openDelay > 0.2 ? 0.3 : (store.data.openDelay < 0.05 ? 0 : 0.06)
+            store.data.seenVersion = 7
+        }
+    }
+
+    // macOS only reports pointer moves over other apps. While MyIsland itself is
+    // in front, for example with Settings open, it has to look for itself.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        pointerWatcher?.invalidate()
+        pointerWatcher = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkPointer() }
+        }
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        pointerWatcher?.invalidate()
+        pointerWatcher = nil
+    }
+
+    private func checkPointer() {
+        let isPressed = NSEvent.pressedMouseButtons & 1 == 1
+        if store.data.openMode == .click && isPressed {
+            pointerEvent(.leftMouseDown)
+        } else if !isPressed {
+            pointerEvent(.mouseMoved)
         }
     }
 
@@ -144,6 +181,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        store.save()
+    }
+
     // Opening the app again while it runs shows Settings.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showSettings()
@@ -153,10 +194,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Island window
 
     private func settingsChanged(_ data: SettingsData) {
-        panel?.collectionBehavior = spaces(data)
+        if data.overFullScreen != shownOverFullScreen {
+            shownOverFullScreen = data.overFullScreen
+            panel?.collectionBehavior = spaces(data)
+        }
+        if data.selectedPage != shownPage {
+            shownPage = data.selectedPage
+            Task { hub.updateVisible() }
+        }
         if data.display != display {
             display = data.display
             placePanel()
+        }
+    }
+
+    // Opens the island on the notch for a moment.
+    private func showBriefly() {
+        showUntil = Date().addingTimeInterval(2.5)
+        openIsland()
+    }
+
+    // Closes the island if it is open, then opens it again.
+    private func replayOpening() {
+        let wasOpen = state.isOpen
+        if wasOpen { closeIsland() }
+        Task {
+            if wasOpen { try? await Task.sleep(nanoseconds: 450_000_000) }
+            showBriefly()
         }
     }
 
@@ -272,6 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func keyPressed(_ code: UInt16, window: Int) -> Bool {
         guard code == 53, state.isOpen, window == panel?.windowNumber else { return false }
         waitForLeave = true
+        showUntil = .distantPast
         closeIsland()
         return true
     }
@@ -332,7 +397,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if store.data.openOnActive { hub.selectActivePage() }
         state.isOpen = true
         panel?.ignoresMouseEvents = false
-        hub.setIslandOpen(true)
+        // Let the opening animation start before the tab loads its data.
+        Task {
+            try? await Task.sleep(nanoseconds: 60_000_000)
+            if state.isOpen { hub.setIslandOpen(true) }
+        }
         closeWatcher?.invalidate()
         closeWatcher = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.closeIfPointerLeft() }
@@ -342,7 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func closeIfPointerLeft() {
         // Stay open while the button is down, so files can be dragged in and out.
         // Stay open while typing too. Clicking elsewhere ends that.
-        guard state.isOpen, !pointerIsOnIsland(margin: 10), !isTyping,
+        guard state.isOpen, Date() > showUntil, !pointerIsOnIsland(margin: 10), !isTyping,
               NSEvent.pressedMouseButtons == 0 else { return }
         closeIsland()
     }
@@ -367,17 +436,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func showSettings() {
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(
-                rootView: SettingsView(store: store, hub: hub)))
+                rootView: SettingsView(store: store, hub: hub, island: state)))
             window.title = "MyIsland Settings"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.setContentSize(NSSize(width: 780, height: 620))
-            window.contentMinSize = NSSize(width: 720, height: 520)
+            window.setContentSize(NSSize(width: 820, height: 780))
+            window.contentMinSize = NSSize(width: 760, height: 620)
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.center()
             settingsWindow = window
         }
         NSApplication.shared.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    // Lets go of the window, so its preview uses no power while Settings is closed.
+    func windowWillClose(_ notification: Notification) {
+        hub.previewFeature = nil
+        Task { settingsWindow = nil }
     }
 
     // MARK: Menus

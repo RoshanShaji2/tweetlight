@@ -31,7 +31,7 @@ download speed, fuel is the battery and temperature is memory use.
 **Radio** has six presets. Press an empty one to search. Stations come from
 radio-browser.info, which also gets a count each time you play one.
 
-**Music** can look like a cassette, a record player or a car stereo: Appearance > Player.
+**Music** can look like a cassette, a record player or a car stereo: Appearance > Music.
 The moving bars follow play and pause, they don't measure the sound.
 
 Weather sends your city name to open-meteo.com and nothing else. Clipboard history
@@ -43,7 +43,12 @@ Settings > Themes has 13 essentials, 8 car themes and 3 old music players. Detai
 racing stripes, carbon fibre, a rev counter, a cabin light strip, a starry roof and wood
 grain. Any theme can use them: pick one under Appearance > Detail.
 
-Change a theme in Appearance, then press Save Current Look as Theme. Built-in themes live in `Sources/Themes.swift`.
+The top of Settings shows the real island, live: every change appears there as you make it.
+Click its tabs to look around, or switch it to Closed or New song.
+
+Appearance is a full theme editor. It covers background, detail, text,
+buttons, tabs, corners, outline, shadow, music player, sound bars, glow, gauges, screens and
+motion. Undo your changes, update your own theme, or save the result as a new one. Built-in themes live in `Sources/Themes.swift`.
 
 ## Add a feature without code
 
