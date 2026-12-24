@@ -12,7 +12,7 @@ struct ThemesPane: View {
     @State private var newName = ""
     @State private var deleting: Theme?
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 3)
+    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14)]
 
     private var confirmingDelete: Binding<Bool> {
         Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })

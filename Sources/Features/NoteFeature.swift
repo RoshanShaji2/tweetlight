@@ -13,6 +13,8 @@ final class NoteFeature: Feature {
                    summary: "One note that’s always there. Saves as you type", tint: .yellow, onByDefault: false)
     }
 
+    override var usesNotch: Bool { false }
+
     override func page() -> AnyView {
         AnyView(NotePage(feature: self))
     }

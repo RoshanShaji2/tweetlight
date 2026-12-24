@@ -46,6 +46,8 @@ final class MirrorFeature: Feature {
     override func stop() { turnOff() }
     override func islandClosed() { turnOff() }
 
+    override var usesNotch: Bool { false }
+
     override func page() -> AnyView {
         AnyView(MirrorPage(feature: self))
     }

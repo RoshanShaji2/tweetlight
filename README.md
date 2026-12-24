@@ -23,7 +23,12 @@ Open Settings from the gear in the island, or the capsule icon in the menu bar.
 
 | On from the start | Off until you switch it on |
 |---|---|
-| Music, Radio, Sound System, Car Dashboard, Timer, File Shelf, Downloads, Headphone Battery, Stocks and Crypto, Calendar, To-do, Battery, Volume and Headphones | Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
+| Music, Radio, Sound System, Car Dashboard, Timer, File Shelf, AirDrop, Downloads, Headphone Battery, Camera and Mic Light, Stocks and Crypto, Calendar, To-do, Battery, Volume and Headphones | Brightness and Volume on the Notch, World Clocks, Network Speed, Weather, System Stats, Clipboard, Quick Note, Mirror, Keep Awake, Colour Picker, Counter |
+
+**Arranging**: in Settings > Features, the ones in use come first: drag them to order the tabs. Each
+feature's menu chooses where it shows: as a tab, beside the notch, or both, and whether it
+goes first or gives way when two want the notch. Right-click a tab in the island to move or
+hide it.
 
 **Car Dashboard** shows real numbers: the rev meter is the processor, the speedometer is the
 download speed, fuel is the battery and temperature is memory use.
@@ -39,6 +44,21 @@ Choose one under Appearance > Volume, or right-click the control. Scroll over it
 the volume, and double-click a knob to mute.
 
 **File Shelf** also catches new screenshots. Turn that off under its Options.
+
+**AirDrop**: drag files over the island, then let go on the right half to send them with
+AirDrop, or on the left half to keep them on the shelf.
+
+**Brightness and Volume on the Notch** shows the keys' changes on the island instead of the
+grey macOS box. It needs Accessibility permission to catch those keys, and nothing else is
+read. Brightness works on the built-in screen. Hold Option and Shift for smaller steps. The
+app is signed fresh each build, so after a rebuild switch MyIsland off and on again in
+System Settings > Privacy & Security > Accessibility.
+
+**Camera and Mic Light** shows a green light while another app uses the camera and orange
+for the microphone, and names the app that is recording sound.
+
+**World Clocks** shows your time and up to three cities. **Network Speed** shows download
+and upload speed with a one-minute graph, and can sit beside the notch.
 
 **Downloads** and **Headphone Battery** only get a tab while there is something to show.
 

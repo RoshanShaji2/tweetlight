@@ -38,6 +38,7 @@ final class IslandHostingView: NSHostingView<IslandView> {
 // Sits behind the island and takes files dropped on it.
 final class DropView: NSView {
     var onHover: (Bool) -> Void = { _ in }
+    var onMove: (CGFloat) -> Void = { _ in }    // across from the middle: below 0 is left
     var onDrop: ([URL]) -> Void = { _ in }
 
     private func files(_ sender: NSDraggingInfo) -> [URL] {
@@ -51,6 +52,13 @@ final class DropView: NSView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         guard !files(sender).isEmpty else { return [] }
         onHover(true)
+        onMove(convert(sender.draggingLocation, from: nil).x - bounds.midX)
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !files(sender).isEmpty else { return [] }
+        onMove(convert(sender.draggingLocation, from: nil).x - bounds.midX)
         return .copy
     }
 
@@ -60,10 +68,9 @@ final class DropView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let dropped = files(sender)
+        if !dropped.isEmpty { onDrop(dropped) }
         onHover(false)
-        guard !dropped.isEmpty else { return false }
-        onDrop(dropped)
-        return true
+        return !dropped.isEmpty
     }
 }
 
@@ -256,7 +263,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         drop.addSubview(host)
         drop.registerForDraggedTypes([.fileURL])
         drop.onHover = { [weak self] inside in self?.fileDragMoved(inside: inside) }
-        drop.onDrop = { [weak self] files in self?.hub.filesFeature?.receive(files: files) }
+        drop.onMove = { [weak self] across in self?.fileDragAt(across) }
+        drop.onDrop = { [weak self] files in self?.filesDropped(files) }
         newPanel.contentView = drop
         panel = newPanel
         placePanel()
@@ -374,7 +382,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     // A file dragged towards the notch opens the shelf.
     private func openForFileDrag() {
-        guard !state.isOpen, pointerIsOnIsland(margin: 30), let feature = hub.filesFeature else { return }
+        guard !state.isOpen, pointerIsOnIsland(margin: 30),
+              let feature = hub.filesFeature ?? hub.airDrop else { return }
         let board = NSPasteboard(name: .drag)
         guard board.changeCount != dragCount, board.types?.contains(.fileURL) == true else { return }
         openIsland()
@@ -382,9 +391,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func fileDragMoved(inside: Bool) {
-        let target = hub.filesFeature
+        let target = hub.filesFeature ?? hub.airDrop
         state.isDropTarget = inside && target != nil
+        state.canAirDrop = inside && hub.airDrop != nil
+        if !inside { state.dropOnAirDrop = false }
         if inside, let target { store.data.selectedPage = target.id }
+    }
+
+    // With AirDrop on, the right half of the island sends and the left half keeps on the shelf.
+    private func fileDragAt(_ across: CGFloat) {
+        let send = hub.airDrop != nil && (across > 0 || hub.filesFeature == nil)
+        if state.dropOnAirDrop != send { state.dropOnAirDrop = send }
+    }
+
+    private func filesDropped(_ files: [URL]) {
+        if state.dropOnAirDrop, let airDrop = hub.airDrop {
+            airDrop.send(files)
+        } else {
+            hub.filesFeature?.receive(files: files)
+        }
+        state.dropOnAirDrop = false
     }
 
     private func openAfterPause() {
@@ -432,6 +458,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         closeWatcher = nil
         state.isOpen = false
         state.isDropTarget = false
+        state.canAirDrop = false
+        state.dropOnAirDrop = false
         panel?.ignoresMouseEvents = true
         hub.setIslandOpen(false)
         // Hand the keyboard back to the app you were using.
@@ -446,12 +474,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc private func showSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(
-                rootView: SettingsView(store: store, hub: hub, island: state)))
+            let host = NSHostingController(rootView: SettingsView(store: store, hub: hub, island: state))
+            // The window can't be made smaller than what its contents need, so nothing gets cut off.
+            host.sizingOptions = [.minSize]
+            let window = NSWindow(contentViewController: host)
             window.title = "MyIsland Settings"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 860, height: 800))
-            window.contentMinSize = NSSize(width: 820, height: 620)
+            window.contentMinSize = NSSize(width: 560, height: 540)
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()

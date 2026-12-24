@@ -34,6 +34,8 @@ final class SoundFeature: Feature {
         ticker = nil
     }
 
+    override var usesNotch: Bool { false }
+
     override func page() -> AnyView {
         AnyView(SoundPage(feature: self))
     }

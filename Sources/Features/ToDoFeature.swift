@@ -26,6 +26,8 @@ final class ToDoFeature: Feature {
         }
     }
 
+    override var usesNotch: Bool { false }
+
     override func page() -> AnyView {
         AnyView(ToDoPage(feature: self))
     }

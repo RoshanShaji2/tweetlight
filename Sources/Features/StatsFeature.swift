@@ -37,7 +37,7 @@ struct SystemMeter {
             result.storageFree = Int64(free)
         }
 
-        let bytes = networkBytes()
+        let bytes = Self.networkBytes()
         let date = Date()
         if let last = traffic, bytes.received >= last.received, bytes.sent >= last.sent {
             let seconds = max(date.timeIntervalSince(last.at), 0.1)
@@ -79,7 +79,8 @@ struct SystemMeter {
         return min(used / Double(ProcessInfo.processInfo.physicalMemory), 1)
     }
 
-    private func networkBytes() -> (received: UInt64, sent: UInt64) {
+    // Bytes through Wi-Fi and Ethernet since the Mac started. Network Speed uses this too.
+    static func networkBytes() -> (received: UInt64, sent: UInt64) {
         var received: UInt64 = 0
         var sent: UInt64 = 0
         var first: UnsafeMutablePointer<ifaddrs>?
@@ -127,6 +128,8 @@ final class StatsFeature: Feature {
         ticker?.invalidate()
         ticker = nil
     }
+
+    override var usesNotch: Bool { false }
 
     override func page() -> AnyView {
         AnyView(StatsPage(feature: self))

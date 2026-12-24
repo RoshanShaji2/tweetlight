@@ -71,6 +71,8 @@ final class WeatherFeature: Feature {
     override func start() { refresh(force: false) }
     override func islandOpened() { refresh(force: false) }
 
+    override var usesNotch: Bool { false }
+
     override func page() -> AnyView {
         AnyView(WeatherPage(feature: self))
     }

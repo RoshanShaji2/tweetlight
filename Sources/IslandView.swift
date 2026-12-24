@@ -15,6 +15,8 @@ enum IslandLayout {
 final class IslandState: ObservableObject {
     @Published var isOpen = false
     @Published var isDropTarget = false
+    @Published var canAirDrop = false       // files are over the island and AirDrop is on
+    @Published var dropOnAirDrop = false    // they are over the AirDrop half
     @Published var isHinting = false        // the pointer just arrived
     @Published var notch = IslandLayout.pillSize
     @Published var hasNotch = false
@@ -258,6 +260,12 @@ struct IslandView: View {
                     .transition(.opacity)
             }
             content
+            if state.isOpen && state.canAirDrop {
+                DropChoice(sendsWithAirDrop: state.dropOnAirDrop, hasShelf: hub.filesFeature != nil)
+                    .padding(.top, state.notch.height + 8)
+                    .padding([.horizontal, .bottom], 14)
+                    .transition(.opacity)
+            }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .clipShape(shape)
@@ -499,6 +507,16 @@ struct OpenView: View {
         }
         .buttonStyle(IslandButtonStyle())
         .help(feature.name)
+        .contextMenu {
+            Button("Move Left") { hub.move(feature, by: -1, amongTabs: true) }
+                .disabled(!hub.canMove(feature, by: -1, amongTabs: true))
+            Button("Move Right") { hub.move(feature, by: 1, amongTabs: true) }
+                .disabled(!hub.canMove(feature, by: 1, amongTabs: true))
+            Button("Hide This Tab") { hub.setTab(feature, shown: false) }
+                .disabled(hub.pages.count < 2)
+            Divider()
+            Button("Arrange Tabs…") { state.openSettings() }
+        }
         .accessibilityLabel(feature.name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

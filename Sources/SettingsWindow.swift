@@ -52,25 +52,38 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            List(SettingsPage.allCases, selection: $page) { item in
-                HStack(spacing: 10) {
-                    IconTile(icon: item.icon, tint: item.tint, size: 24)
-                    Text(item.title)
+        GeometryReader { proxy in
+            // A narrow window keeps only the icons in the sidebar; a short one gets a smaller preview.
+            let compact = proxy.size.width < 720
+            HStack(spacing: 0) {
+                sidebar(compact: compact)
+                Divider()
+                VStack(spacing: 0) {
+                    LivePreview(model: preview, state: preview.state, store: store, hub: hub,
+                                height: proxy.size.height < 700 ? 140 : 200)
+                    detail
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .padding(.vertical, 4)
-                .tag(item)
-            }
-            .listStyle(.sidebar)
-            .frame(width: 188)
-            Divider()
-            VStack(spacing: 0) {
-                LivePreview(model: preview, state: preview.state, store: store, hub: hub)
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .frame(minWidth: 0, maxWidth: .infinity)
             }
         }
-        .frame(minWidth: 820, minHeight: 620)
+        .frame(minWidth: 560, minHeight: 540)
+    }
+
+    private func sidebar(compact: Bool) -> some View {
+        List(SettingsPage.allCases, selection: $page) { item in
+            HStack(spacing: 10) {
+                IconTile(icon: item.icon, tint: item.tint, size: 24)
+                if !compact { Text(item.title) }
+            }
+            .padding(.vertical, 4)
+            .help(item.title)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.title)
+            .tag(item)
+        }
+        .listStyle(.sidebar)
+        .frame(width: compact ? 64 : 188)
     }
 
     @ViewBuilder
@@ -154,11 +167,10 @@ struct GeneralPane: View {
 
     private var opening: some View {
         Section("Opening") {
-            Picker("Open the island when I", selection: $store.data.openMode) {
+            FitPicker(title: "Open the island when I", selection: $store.data.openMode) {
                 Text("Point at it").tag(OpenMode.hover)
                 Text("Click it").tag(OpenMode.click)
             }
-            .pickerStyle(.segmented)
             if store.data.openMode == .hover {
                 Picker("Open", selection: $store.data.openDelay) {
                     Text("Straight away").tag(0.0)

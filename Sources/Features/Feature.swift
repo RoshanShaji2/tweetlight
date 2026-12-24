@@ -72,6 +72,7 @@ class Feature: ObservableObject {
     func islandOpened() {}                              // this tab came on screen: refresh here
     func islandClosed() {}                              // this tab left the screen: stop timers here
     var hasPage: Bool { true }                          // false: no tab in the island
+    var usesNotch: Bool { true }                        // false: never shows anything while closed
     func page() -> AnyView { AnyView(EmptyView()) }     // the open view, about 100 pt tall
     var hasBadge: Bool { false }                        // true: shows badge() at the top right
     func badge() -> AnyView { AnyView(EmptyView()) }
@@ -146,7 +147,16 @@ final class FeatureHub: ObservableObject {
     }
 
     var pages: [Feature] {
-        active.filter { $0.hasPage }
+        active.filter { $0.hasPage && !hiddenTabs.contains($0.id) }
+    }
+
+    // Where each feature shows, as chosen in Settings.
+    private var hiddenTabs: Set<String> = []
+    private var quiet: Set<String> = []
+    private var rank: [String: Int] = [:]
+
+    private func notchPriority(_ feature: Feature, _ item: CompactItem) -> Int {
+        item.priority + (rank[feature.id] ?? 0) * 1000
     }
 
     var currentPage: Feature? {
@@ -156,7 +166,13 @@ final class FeatureHub: ObservableObject {
 
     // Everything that wants to show while closed, most important first.
     private var compactItems: [CompactItem] {
-        active.compactMap { $0.compact }.sorted { $0.priority > $1.priority }
+        active.filter { !quiet.contains($0.id) }
+            .compactMap { feature -> CompactItem? in
+                guard var item = feature.compact else { return nil }
+                item.priority = notchPriority(feature, item)
+                return item
+            }
+            .sorted { $0.priority > $1.priority }
     }
 
     var compactItem: CompactItem? { compactItems.first }
@@ -169,11 +185,15 @@ final class FeatureHub: ObservableObject {
 
     var peek: Peek? {
         guard store.data.songPeek else { return nil }
-        return active.compactMap { $0.peek }.first
+        return active.filter { !quiet.contains($0.id) }.compactMap { $0.peek }.first
     }
 
     var filesFeature: Feature? {
         active.first(where: { $0.acceptsFiles })
+    }
+
+    var airDrop: AirDropFeature? {
+        active.lazy.compactMap { $0 as? AirDropFeature }.first
     }
 
     // Moves to the next (1) or previous (-1) tab. Returns false at the ends.
@@ -189,13 +209,58 @@ final class FeatureHub: ObservableObject {
 
     // Selects the tab of whatever is showing beside the notch.
     func selectActivePage() {
-        var best: Feature?
-        for feature in pages {
+        var best: (feature: Feature, priority: Int)?
+        for feature in pages where !quiet.contains(feature.id) {
             guard let item = feature.compact, item.bubble else { continue }
-            if let top = best?.compact, top.priority >= item.priority { continue }
-            best = feature
+            let priority = notchPriority(feature, item)
+            if let top = best, top.priority >= priority { continue }
+            best = (feature, priority)
         }
-        if let best { store.data.selectedPage = best.id }
+        if let best { store.data.selectedPage = best.feature.id }
+    }
+
+    // MARK: Arranging
+
+    // The neighbour a feature would swap with, in the Settings list or among the tabs.
+    private func neighbour(of feature: Feature, by step: Int, amongTabs: Bool) -> Feature? {
+        let list = amongTabs ? pages : ordered
+        guard let index = list.firstIndex(where: { $0 === feature }),
+              list.indices.contains(index + step) else { return nil }
+        return list[index + step]
+    }
+
+    func canMove(_ feature: Feature, by step: Int, amongTabs: Bool) -> Bool {
+        neighbour(of: feature, by: step, amongTabs: amongTabs) != nil
+    }
+
+    func move(_ feature: Feature, by step: Int, amongTabs: Bool) {
+        guard let other = neighbour(of: feature, by: step, amongTabs: amongTabs) else { return }
+        var ids = ordered.map { $0.id }
+        guard let first = ids.firstIndex(of: feature.id), let second = ids.firstIndex(of: other.id) else { return }
+        ids.swapAt(first, second)
+        store.data.order = ids
+    }
+
+    func showsTab(_ feature: Feature) -> Bool { !store.data.hiddenTabs.contains(feature.id) }
+
+    func setTab(_ feature: Feature, shown: Bool) {
+        var list = store.data.hiddenTabs.filter { $0 != feature.id }
+        if !shown { list.append(feature.id) }
+        store.data.hiddenTabs = list
+    }
+
+    func showsOnNotch(_ feature: Feature) -> Bool { !store.data.quiet.contains(feature.id) }
+
+    func setOnNotch(_ feature: Feature, shown: Bool) {
+        var list = store.data.quiet.filter { $0 != feature.id }
+        if !shown { list.append(feature.id) }
+        store.data.quiet = list
+    }
+
+    func notchRank(_ feature: Feature) -> Int { store.data.notchRank[feature.id] ?? 0 }
+
+    func setNotchRank(_ feature: Feature, _ value: Int) {
+        store.data.notchRank[feature.id] = value == 0 ? nil : value
     }
 
     // Features seen for the first time start on or off, as they ask.
@@ -227,6 +292,14 @@ final class FeatureHub: ObservableObject {
     }
 
     private func apply(_ data: SettingsData) {
+        let tabs = Set(data.hiddenTabs), still = Set(data.quiet)
+        if tabs != hiddenTabs || still != quiet || data.notchRank != rank {
+            objectWillChange.send()
+            hiddenTabs = tabs
+            quiet = still
+            rank = data.notchRank
+            updateVisible()
+        }
         var nextCustom: [String: CustomFeature] = [:]
         var all = builtIn
         for item in data.custom {

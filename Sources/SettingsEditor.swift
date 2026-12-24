@@ -34,14 +34,9 @@ struct LookPane: View {
     var body: some View {
         VStack(spacing: 12) {
             header
-            Picker("Part", selection: $part) {
-                ForEach(LookPart.allCases, id: \.self) { part in
-                    Text(part.title).tag(part)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 20)
+            ChipPicker(options: LookPart.allCases, selection: $part) { $0.title }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
             Form { controls }
                 .formStyle(.grouped)
         }
@@ -71,26 +66,43 @@ struct LookPane: View {
         }
     }
 
+    // The buttons move under the name when the window is too narrow for one row.
     private var header: some View {
-        HStack(spacing: 10) {
-            if let base = store.baseTheme {
-                Text(store.isChanged ? "\(base.name), changed" : base.name)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-                if store.isChanged {
-                    Button("Undo Changes") { store.apply(base) }
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                themeName
+                Spacer(minLength: 12)
+                themeButtons
             }
-            Spacer(minLength: 0)
-            if let own = store.ownBaseTheme, store.isChanged {
-                Button("Update “\(own.name)”") { store.updateOwnTheme() }
-            }
-            Button("Save as Theme…") {
-                newName = ""
-                naming = true
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) { themeName }
+                HStack(spacing: 10) { themeButtons }
             }
         }
         .padding(.horizontal, 20)
+    }
+
+    @ViewBuilder
+    private var themeName: some View {
+        if let base = store.baseTheme {
+            Text(store.isChanged ? "\(base.name), changed" : base.name)
+                .fontWeight(.medium)
+                .lineLimit(1)
+            if store.isChanged {
+                Button("Undo Changes") { store.apply(base) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var themeButtons: some View {
+        if let own = store.ownBaseTheme, store.isChanged {
+            Button("Update “\(own.name)”") { store.updateOwnTheme() }
+        }
+        Button("Save as Theme…") {
+            newName = ""
+            naming = true
+        }
     }
 
     @ViewBuilder
@@ -112,12 +124,11 @@ struct LookPane: View {
     @ViewBuilder
     private var backgroundControls: some View {
         Section {
-            Picker("Style", selection: $store.data.look.background) {
+            FitPicker(title: "Style", selection: $store.data.look.background) {
                 ForEach(BackgroundKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
             }
-            .pickerStyle(.segmented)
             switch look.background {
             case .black:
                 EmptyView()

@@ -121,7 +121,7 @@ struct LivePreview: View {
     @ObservedObject var store: SettingsStore
     @ObservedObject var hub: FeatureHub
 
-    private let height: CGFloat = 200
+    var height: CGFloat = 200
 
     private var stage: CGSize {
         CGSize(width: CGFloat(store.data.openWidth) + 56,
@@ -142,18 +142,17 @@ struct LivePreview: View {
             }
             .frame(height: height)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            HStack(spacing: 10) {
-                Picker("Preview", selection: $model.mode) {
-                    ForEach(PreviewMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
-                    }
+            // The buttons move under the picker when the window is narrow.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    modePicker
+                    Spacer(minLength: 12)
+                    actions
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                Spacer(minLength: 0)
-                Button("Play Opening") { model.replay() }
-                Button("Show on Notch") { store.showIsland() }
+                VStack(alignment: .leading, spacing: 8) {
+                    modePicker
+                    HStack(spacing: 10) { actions }
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -161,6 +160,23 @@ struct LivePreview: View {
         .onChange(of: store.data) { old, new in
             model.react(from: old, to: new)
         }
+    }
+
+    private var modePicker: some View {
+        Picker("Preview", selection: $model.mode) {
+            ForEach(PreviewMode.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button("Play Opening") { model.replay() }
+        Button("Show on Notch") { store.showIsland() }
     }
 
     private var island: some View {

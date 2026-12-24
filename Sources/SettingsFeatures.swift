@@ -20,8 +20,9 @@ struct FeaturesPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Switch on what you want. Drag to change the order of the tabs.")
+                Text("Switch on what you want. Drag the ones in use to order the tabs, and choose where each one shows.")
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Menu("Add Your Own") {
                     ForEach(CustomItem.templates) { template in
@@ -33,11 +34,21 @@ struct FeaturesPane: View {
                 .fixedSize()
             }
             List {
-                ForEach(hub.ordered, id: \.id) { feature in
-                    row(feature)
+                Section("In use") {
+                    ForEach(inUse, id: \.id) { feature in
+                        row(feature)
+                    }
+                    .onMove(perform: move)
                 }
-                .onMove(perform: move)
+                if !switchedOff.isEmpty {
+                    Section("Switched off") {
+                        ForEach(switchedOff, id: \.id) { feature in
+                            row(feature)
+                        }
+                    }
+                }
             }
+            .animation(.default, value: store.data.disabled)
             .listStyle(.inset(alternatesRowBackgrounds: false))
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
@@ -54,8 +65,17 @@ struct FeaturesPane: View {
     }
 
     private func row(_ feature: Feature) -> some View {
-        HStack(spacing: 12) {
+        let on = !store.data.disabled.contains(feature.id)
+        return HStack(spacing: 12) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .frame(width: 16)
+                .opacity(on ? 1 : 0)
+                .help("Drag to change the order")
+                .accessibilityHidden(true)
             IconTile(icon: feature.icon, tint: feature.tint)
+                .opacity(on ? 1 : 0.5)
             VStack(alignment: .leading, spacing: 2) {
                 Text(feature.name).fontWeight(.medium)
                 Text(feature.summary)
@@ -64,6 +84,9 @@ struct FeaturesPane: View {
                     .lineLimit(2)
             }
             Spacer(minLength: 12)
+            if feature.hasPage || feature.usesNotch {
+                placement(feature).disabled(!on)
+            }
             if let custom = feature as? CustomFeature {
                 Button("Edit…") { editing = custom.item }
             } else if feature.hasOptions {
@@ -75,6 +98,44 @@ struct FeaturesPane: View {
                 .controlSize(.small)
         }
         .padding(.vertical, 6)
+    }
+
+    // MARK: Arranging
+
+    // Where the feature shows: its tab, beside the notch, and who wins the notch.
+    private func placement(_ feature: Feature) -> some View {
+        let tab = feature.hasPage && hub.showsTab(feature)
+        let notch = feature.usesNotch && hub.showsOnNotch(feature)
+        let rank = hub.notchRank(feature)
+        var summary = tab && notch ? "Tab and notch" : tab ? "Tab only" : notch ? "Notch only" : "Hidden"
+        if notch && rank > 0 { summary += ", first" }
+        if notch && rank < 0 { summary += ", last" }
+        return Menu {
+            if feature.hasPage {
+                Toggle("Tab in the island", isOn: Binding(
+                    get: { hub.showsTab(feature) },
+                    set: { hub.setTab(feature, shown: $0) }))
+            }
+            if feature.usesNotch {
+                Toggle("Beside the notch and drop-down messages", isOn: Binding(
+                    get: { hub.showsOnNotch(feature) },
+                    set: { hub.setOnNotch(feature, shown: $0) }))
+                Picker("When two want the notch", selection: Binding(
+                    get: { hub.notchRank(feature) },
+                    set: { hub.setNotchRank(feature, $0) })) {
+                    Text("Show this one first").tag(1)
+                    Text("Normal").tag(0)
+                    Text("Give way to others").tag(-1)
+                }
+                .pickerStyle(.inline)
+                .disabled(!hub.showsOnNotch(feature))
+            }
+        } label: {
+            Text(summary).monospacedDigit()
+        }
+        .fixedSize()
+        .help("Where \(feature.name) shows")
+        .accessibilityLabel("Where \(feature.name) shows: \(summary)")
     }
 
     private func isOn(_ feature: Feature) -> Binding<Bool> {
@@ -89,10 +150,19 @@ struct FeaturesPane: View {
         )
     }
 
+    private var inUse: [Feature] {
+        hub.ordered.filter { !store.data.disabled.contains($0.id) }
+    }
+
+    private var switchedOff: [Feature] {
+        hub.ordered.filter { store.data.disabled.contains($0.id) }
+    }
+
+    // The ones in use come first, in the order you drag them; the rest follow.
     private func move(from source: IndexSet, to destination: Int) {
-        var ids = hub.ordered.map { $0.id }
+        var ids = inUse.map { $0.id }
         ids.move(fromOffsets: source, toOffset: destination)
-        store.data.order = ids
+        store.data.order = ids + switchedOff.map { $0.id }
     }
 
     private func save(_ item: CustomItem) {

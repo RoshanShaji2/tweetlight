@@ -36,6 +36,8 @@ final class ClipboardFeature: Feature {
         check()
     }
 
+    override var usesNotch: Bool { false }
+
     override func page() -> AnyView {
         AnyView(ClipboardPage(feature: self))
     }

@@ -329,6 +329,9 @@ struct SettingsData: Codable, Equatable {
     var custom: [CustomItem] = []
     var selectedPage = ""
     var known: [String] = []            // built-in features seen so far
+    var hiddenTabs: [String] = []       // running, but with no tab in the island
+    var quiet: [String] = []            // running, but never beside the notch
+    var notchRank: [String: Int] = [:]  // 1: wins the notch, -1: gives way
     var seenVersion = 0                 // Settings opens once after a big update
 }
 
@@ -359,6 +362,9 @@ extension SettingsData {
         box.fill(&display, .display)
         box.fill(&overFullScreen, .overFullScreen)
         box.fill(&known, .known)
+        box.fill(&hiddenTabs, .hiddenTabs)
+        box.fill(&quiet, .quiet)
+        box.fill(&notchRank, .notchRank)
         box.fill(&seenVersion, .seenVersion)
     }
 }
