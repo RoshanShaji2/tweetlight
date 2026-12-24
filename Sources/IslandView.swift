@@ -189,8 +189,10 @@ struct IslandView: View {
 
     // Glass is a separate macOS blur layer, and while closed it covered what is shown
     // beside the notch. So closed with Glass, the island is plain black, like an iPhone's.
+    // The same goes for the drop halves while files are dragged over it.
     private var showsBackground: Bool {
-        state.isOpen || (store.data.useWhenClosed && look.background != .glass)
+        if look.background == .glass { return state.isOpen && !state.isDropTarget }
+        return state.isOpen || store.data.useWhenClosed
     }
 
     private var ink: Color {

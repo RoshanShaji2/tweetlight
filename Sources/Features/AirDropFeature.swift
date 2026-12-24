@@ -4,7 +4,32 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+// Tells macOS which window the AirDrop picker belongs to, and how sending went.
+// Without a window, macOS can quietly show nothing for an app like this one.
+final class AirDropSender: NSObject, NSSharingServiceDelegate {
+    weak var window: NSWindow?
+    var done: (Bool) -> Void = { _ in }
+
+    func sharingService(_ sharingService: NSSharingService, sourceWindowForShareItems items: [Any],
+                        sharingContentScope: UnsafeMutablePointer<NSSharingService.SharingContentScope>) -> NSWindow? {
+        window
+    }
+
+    func sharingService(_ sharingService: NSSharingService, didShareItems items: [Any]) {
+        let report = done
+        Task { @MainActor in report(true) }
+    }
+
+    func sharingService(_ sharingService: NSSharingService, didFailToShareItems items: [Any], error: Error) {
+        // Closing the picker without choosing anyone also lands here, so this stays quiet.
+        let report = done
+        Task { @MainActor in report(false) }
+    }
+}
+
 final class AirDropFeature: Feature {
+    private var sender: AirDropSender?
+
     init() {
         super.init(id: "airdrop", name: "AirDrop", icon: "dot.radiowaves.left.and.right",
                    summary: "Drop files on the right half of the island to send them with AirDrop", tint: .blue)
@@ -16,13 +41,34 @@ final class AirDropFeature: Feature {
 
     func send(_ files: [URL]) {
         guard !files.isEmpty else { return }
+        // Wait for the drag to finish: asking for AirDrop in the middle of a drop can fail.
+        Task {
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            share(files)
+        }
+    }
+
+    private func share(_ files: [URL]) {
         guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: files) else {
             showPeek(Peek(title: "AirDrop isn’t available", subtitle: "Turn on Wi-Fi and Bluetooth"))
             return
         }
+        let app = NSApplication.shared
+        let helper = AirDropSender()
+        helper.window = app.windows.first { $0 is IslandPanel && $0.isVisible } ?? app.keyWindow ?? app.windows.first
+        helper.done = { [weak self] sent in
+            if sent {
+                let count = files.count
+                self?.showPeek(Peek(title: "Sent with AirDrop", subtitle: count == 1 ? files[0].lastPathComponent : "\(count) files"))
+            }
+            self?.sender = nil
+        }
+        sender = helper
+        service.delegate = helper
         // The AirDrop window only comes to the front when the app is active.
-        NSApplication.shared.activate(ignoringOtherApps: true)
+        app.activate(ignoringOtherApps: true)
         service.perform(withItems: files)
+        showPeek(Peek(title: "AirDrop", subtitle: "Choose who to send to"))
     }
 
     func chooseFiles() {
