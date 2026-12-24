@@ -12,6 +12,7 @@ func allFeatures() -> [Feature] {
         DownloadsFeature(),
         DevicesFeature(),
         KeysFeature(),
+        LightsFeature(),
         AirDropFeature(),
         PrivacyFeature(),
         ClocksFeature(),

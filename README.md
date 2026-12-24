@@ -59,6 +59,13 @@ read. Brightness works on the built-in screen. Hold Option and Shift for smaller
 app is signed fresh each build, so after a rebuild switch MyIsland off and on again in
 System Settings > Privacy & Security > Accessibility.
 
+**Brightness and Keyboard Light** has sliders for the built-in screen and the keyboard
+backlight, quick Night, Day and Full buttons, Keys off, and Auto keys (follow the room's
+light). It has three looks: Bars (like Control Centre on a Mac), iPhone (tall sliders and
+round buttons) and Rings. Pick one under Appearance > Lights, or right-click the tab. macOS has no public way to set either, so it uses the system library that Control
+Centre uses, and hides a slider this Mac doesn't support. Keyboards with light keys show
+their changes on the notch when Brightness and Volume on the Notch is on.
+
 **Camera and Mic Light** shows a green light while another app uses the camera and orange
 for the microphone, and names the app that is recording sound.
 

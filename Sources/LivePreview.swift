@@ -102,6 +102,7 @@ final class PreviewModel: ObservableObject {
             || a.volumeUsesAccent != b.volumeUsesAccent || a.volumeColor != b.volumeColor { return "sound" }
         if a.knobUsesOwnColor != b.knobUsesOwnColor || a.knobColor != b.knobColor { return "sound" }
         if a.needleColor != b.needleColor { return "dashboard" }
+        if a.lightStyle != b.lightStyle { return "lights" }
         if a.displayUsesAccent != b.displayUsesAccent || a.displayColor != b.displayColor { return "radio" }
         if a.buttonShape != b.buttonShape || a.buttonFill != b.buttonFill { return "timer" }
         return nil

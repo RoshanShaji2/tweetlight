@@ -122,6 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         store.showIsland = { [weak self] in self?.replayOpening() }
         store.testClosed = { [weak self] in self?.testClosed() }
         SoundFeature.chooseStyle = { [weak self] style in self?.store.data.look.volumeStyle = style }
+        LightsFeature.chooseStyle = { [weak self] style in self?.store.data.look.lightStyle = style }
         state.openSettings = { [weak self] in self?.showSettings() }
         makeMainMenu()
         makeStatusMenu()

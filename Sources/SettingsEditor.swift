@@ -5,7 +5,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum LookPart: String, CaseIterable {
-    case background, detail, text, shape, music, volume, gauges, motion
+    case background, detail, text, shape, music, volume, lights, gauges, motion
 
     var title: String {
         switch self {
@@ -15,6 +15,7 @@ enum LookPart: String, CaseIterable {
         case .shape: return "Shape"
         case .music: return "Music"
         case .volume: return "Volume"
+        case .lights: return "Lights"
         case .gauges: return "Gauges"
         case .motion: return "Motion"
         }
@@ -46,6 +47,7 @@ struct LookPane: View {
             switch part {
             case .music: preview.show(page: "music")
             case .volume: preview.show(page: "sound")
+            case .lights: preview.show(page: "lights")
             case .gauges: preview.show(page: "dashboard")
             case .text: preview.show(page: "timer")
             default: preview.mode = .open
@@ -114,6 +116,7 @@ struct LookPane: View {
         case .shape: shapeControls
         case .music: musicControls
         case .volume: volumeControls
+        case .lights: lightControls
         case .gauges: gaugeControls
         case .motion: motionControls
         }
@@ -282,6 +285,53 @@ struct LookPane: View {
             Toggle("Glow in the album’s colour", isOn: $store.data.look.glow)
             if look.glow { slider("Strength", \.glowStrength, 0.05...0.8, percent) }
         }
+    }
+
+    // MARK: Lights
+
+    @ViewBuilder
+    private var lightControls: some View {
+        Section("Brightness and keyboard light style") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                ForEach(LightStyle.allCases, id: \.self) { style in
+                    lightCard(style)
+                }
+            }
+            Text(look.lightStyle.summary).foregroundStyle(.secondary)
+        }
+    }
+
+    // A small, still sample of each style.
+    private func lightCard(_ style: LightStyle) -> some View {
+        let isSelected = look.lightStyle == style
+        return Button {
+            store.data.look.lightStyle = style
+        } label: {
+            VStack(spacing: 6) {
+                LightsBody(style: style, screen: 0.72, keys: 0.4, automatic: true, actions: LightActions())
+                    .environment(\.look, look)
+                    .environment(\.ink, .white)
+                    .environment(\.accent, look.accentOnBlack)
+                    .environment(\.onAccent, look.accent.luminance > 0.18 ? .black : .white)
+                    .foregroundStyle(.white)
+                    .frame(width: 456, height: 118)
+                    .scaleEffect(0.32)
+                    .frame(width: 146, height: 46)
+                    .allowsHitTesting(false)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(white: 0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: isSelected ? 3 : 0))
+                Text(style.title)
+                    .font(.callout)
+                    .fontWeight(isSelected ? .semibold : .regular)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(style.title): \(style.summary)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: Volume

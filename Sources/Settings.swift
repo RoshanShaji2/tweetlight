@@ -230,6 +230,7 @@ struct Look: Codable, Equatable {
 
     // Volume
     var volumeStyle: VolumeStyle = .ring
+    var lightStyle: LightStyle = .bars
     var volumeHint: VolumeHint = .bar   // beside the notch
     var volumeNumber = true
     var volumeUsesAccent = true
@@ -288,6 +289,7 @@ extension Look {
         box.fill(&bounce, .bounce)
         box.fill(&softFocus, .softFocus)
         box.fill(&volumeStyle, .volumeStyle)
+        box.fill(&lightStyle, .lightStyle)
         box.fill(&volumeHint, .volumeHint)
         box.fill(&volumeNumber, .volumeNumber)
         box.fill(&volumeUsesAccent, .volumeUsesAccent)

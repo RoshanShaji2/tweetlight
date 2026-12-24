@@ -45,7 +45,7 @@ enum Brightness {
 // Catches the media keys before macOS shows its own box.
 @MainActor
 final class MediaKeys {
-    enum Key { case volumeUp, volumeDown, mute, brightnessUp, brightnessDown }
+    enum Key { case volumeUp, volumeDown, mute, brightnessUp, brightnessDown, lightUp, lightDown, lightToggle }
 
     // Returns true when the key was dealt with, so macOS doesn't act on it too.
     var handle: (Key, _ fine: Bool) -> Bool = { _, _ in false }
@@ -102,6 +102,9 @@ final class MediaKeys {
         case 2: which = .brightnessUp
         case 3: which = .brightnessDown
         case 7: which = .mute
+        case 21: which = .lightUp       // keyboard light keys, on keyboards that have them
+        case 22: which = .lightDown
+        case 23: which = .lightToggle
         default: return false
         }
         guard isDown else { return taken.remove(code) != nil }
@@ -130,6 +133,7 @@ final class KeysFeature: Feature {
     private let keys = MediaKeys()
     private var checker: Timer?
     private var alertNumber = 0
+    private var keysBeforeOff = 0.5
 
     init() {
         super.init(id: "keys", name: "Brightness and Volume on the Notch", icon: "sun.max.fill",
@@ -185,6 +189,18 @@ final class KeysFeature: Feature {
             let next = stepped(now, up: key == .brightnessUp, size: size)
             guard Brightness.set(next) else { return false }
             show(CompactItem(icon: next < 0.01 ? "sun.min" : "sun.max.fill", level: next,
+                             priority: 75, bubble: false))
+            return true
+        case .lightUp, .lightDown, .lightToggle:
+            guard let now = KeyboardLight.level() else { return false }
+            var next = now
+            if key == .lightToggle {
+                if now > 0.01 { keysBeforeOff = now; next = 0 } else { next = max(keysBeforeOff, 0.3) }
+            } else {
+                next = stepped(now, up: key == .lightUp, size: size)
+            }
+            guard KeyboardLight.set(next) else { return false }
+            show(CompactItem(icon: next < 0.01 ? "light.min" : "light.max", level: next,
                              priority: 75, bubble: false))
             return true
         case .volumeUp, .volumeDown, .mute:
