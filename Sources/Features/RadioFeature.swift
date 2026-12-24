@@ -91,7 +91,9 @@ final class RadioFeature: Feature {
     }
 
     func play() {
-        guard let station, let url = URL(string: station.address) else { return }
+        // Station addresses come from a public list, so only web streams are played.
+        guard let station, let url = URL(string: station.address),
+              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
         // Don't play over your music.
         for music in Player.allCases where music.isRunning {
             Task { await music.send("pause") }

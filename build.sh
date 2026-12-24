@@ -50,7 +50,11 @@ if ! xcrun swiftc -O -wmo -swift-version 5 -parse-as-library -module-name MyIsla
   echo "Full details: $LOG"
   exit 1
 fi
-codesign --force --sign - "$NEW"
+# The hardened runtime stops other programs loading code into MyIsland, which matters
+# because it can have Accessibility access. If this Mac refuses it, sign the plain way.
+if ! codesign --force --options runtime --entitlements MyIsland.entitlements --sign - "$NEW" 2>>"$LOG"; then
+  codesign --force --sign - "$NEW"
+fi
 
 pkill -x MyIsland || true
 mkdir -p "$HOME/Applications"

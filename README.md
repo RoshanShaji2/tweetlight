@@ -120,6 +120,17 @@ stays readable on any background. Ready-made parts are in `IslandView.swift`:
 `MessagePage`, `PillButton`, `CircleButton`, `RoundButton`, `WaveBars`, `IslandField`, `CountdownText`, `ProgressRing`,
 `LevelBar` and `Artwork`.
 
+## Privacy and security
+
+- No accounts, no server and no tracking. It only contacts open-meteo.com (your city name),
+  radio-browser.info, CoinGecko, Finnhub (if you add a key) and Spotify's artwork server,
+  always over HTTPS, plus whatever your own features open or fetch.
+- Your Finnhub key is kept in a file only your Mac account can read, never in settings or here.
+- Clipboard history stays in memory and skips anything password managers mark as secret.
+- Brightness and Volume on the Notch only listens to the media keys, never to typing.
+- Your own features in an imported settings file start switched off.
+- The app is signed with the hardened runtime, so other programs can't load code into it.
+
 ## If the build fails
 
 Nothing installed is changed. The details are in `build-log.txt`.

@@ -476,13 +476,14 @@ final class SettingsStore: ObservableObject {
         return (try? encoded.write(to: url)) != nil
     }
 
-    // Commands in an imported file start switched off, so nothing runs unseen.
+    // Your own features in an imported file start switched off: commands, Shortcuts, apps and
+    // links from someone else's file don't run until you turn them on.
     func importSettings(from url: URL) -> Bool {
         guard let saved = try? Data(contentsOf: url),
               let object = try? JSONSerialization.jsonObject(with: saved) as? [String: Any],
               object["look"] != nil,
               var next = try? JSONDecoder().decode(SettingsData.self, from: saved) else { return false }
-        for item in next.custom where item.kind == .command && !next.disabled.contains(item.id) {
+        for item in next.custom where !next.disabled.contains(item.id) {
             next.disabled.append(item.id)
         }
         next.seenVersion = data.seenVersion
