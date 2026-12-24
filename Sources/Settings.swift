@@ -465,6 +465,7 @@ final class SettingsStore: ObservableObject {
 
     // Opens the real island for a moment. Filled in by AppDelegate.
     var showIsland: () -> Void = {}
+    var testClosed: () -> Void = {}
 
     // MARK: Backup
 

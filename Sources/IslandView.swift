@@ -187,8 +187,10 @@ struct IslandView: View {
 
     private var look: Look { store.data.look }
 
+    // Glass is a separate macOS blur layer, and while closed it covered what is shown
+    // beside the notch. So closed with Glass, the island is plain black, like an iPhone's.
     private var showsBackground: Bool {
-        state.isOpen || store.data.useWhenClosed
+        state.isOpen || (store.data.useWhenClosed && look.background != .glass)
     }
 
     private var ink: Color {

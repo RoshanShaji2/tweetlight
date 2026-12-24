@@ -176,7 +176,11 @@ struct LivePreview: View {
     @ViewBuilder
     private var actions: some View {
         Button("Play Opening") { model.replay() }
-        Button("Show on Notch") { store.showIsland() }
+        // With Closed picked, this shows a sample activity beside the real notch.
+        Button("Show on Notch") {
+            if model.mode == .closed { store.testClosed() } else { store.showIsland() }
+        }
+        .help("With Closed picked, shows a sample timer beside the notch for 8 seconds")
     }
 
     private var island: some View {

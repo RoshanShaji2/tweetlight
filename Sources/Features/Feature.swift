@@ -165,8 +165,23 @@ final class FeatureHub: ObservableObject {
     }
 
     // Everything that wants to show while closed, most important first.
+    // A sample for the Show on Notch test in Settings.
+    @Published private var sample: CompactItem?
+    private var sampleNumber = 0
+
+    func showSample() {
+        sampleNumber += 1
+        let mine = sampleNumber
+        let now = Date()
+        sample = CompactItem(icon: "timer", from: now, until: now.addingTimeInterval(8), priority: 10_000)
+        Task {
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if mine == sampleNumber { sample = nil }
+        }
+    }
+
     private var compactItems: [CompactItem] {
-        active.filter { !quiet.contains($0.id) }
+        (sample.map { [$0] } ?? []) + active.filter { !quiet.contains($0.id) }
             .compactMap { feature -> CompactItem? in
                 guard var item = feature.compact else { return nil }
                 item.priority = notchPriority(feature, item)

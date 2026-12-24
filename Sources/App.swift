@@ -120,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func applicationDidFinishLaunching(_ notification: Notification) {
         turnOffSmartTyping()
         store.showIsland = { [weak self] in self?.replayOpening() }
+        store.testClosed = { [weak self] in self?.testClosed() }
         SoundFeature.chooseStyle = { [weak self] style in self?.store.data.look.volumeStyle = style }
         state.openSettings = { [weak self] in self?.showSettings() }
         makeMainMenu()
@@ -216,6 +217,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
     }
 
+    // Shows a sample activity beside the notch on the real screen, to check it can be seen.
+    private func testClosed() {
+        if state.isOpen { closeIsland() }
+        hub.showSample()
+    }
+
     // Opens the island on the notch for a moment.
     private func showBriefly() {
         showUntil = Date().addingTimeInterval(2.5)
@@ -233,7 +240,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func spaces(_ data: SettingsData) -> NSWindow.CollectionBehavior {
-        var result: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        var result: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle,
+                                                   .canJoinAllApplications]
         if data.overFullScreen { result.insert(.fullScreenAuxiliary) }
         return result
     }
@@ -252,7 +260,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         newPanel.hidesOnDeactivate = false
         newPanel.isReleasedWhenClosed = false
         newPanel.ignoresMouseEvents = true
-        newPanel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        // Above the menu bar and full-screen apps. Newer macOS versions can draw the menu bar
+        // over lower levels, which hid everything shown beside the notch while closed.
+        newPanel.level = .screenSaver
         newPanel.becomesKeyOnlyIfNeeded = true
         newPanel.collectionBehavior = spaces(store.data)
         let host = IslandHostingView(rootView: IslandView(state: state, store: store, hub: hub))

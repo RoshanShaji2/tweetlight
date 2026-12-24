@@ -45,6 +45,11 @@ the volume, and double-click a knob to mute.
 
 **File Shelf** also catches new screenshots. Turn that off under its Options.
 
+**Timer** has a dial: drag around it to set the time (one turn is an hour), or scroll over
+it. You can turn it while the timer runs too. The middle button starts and pauses. It also
+has a stopwatch with laps, and focus sessions with breaks and a long break every fourth
+round. Choose the sound, a label and the focus lengths under its Options.
+
 **AirDrop**: drag files over the island, then let go on the right half to send them with
 AirDrop, or on the left half to keep them on the shelf.
 
