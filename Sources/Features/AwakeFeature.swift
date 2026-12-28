@@ -27,7 +27,7 @@ final class AwakeFeature: Feature {
         var id = IOPMAssertionID(0)
         let result = IOPMAssertionCreateWithName("PreventUserIdleDisplaySleep" as CFString,
                                                  IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                                 "MyIsland Keep Awake" as CFString, &id)
+                                                 "Tweetlight Keep Awake" as CFString, &id)
         guard result == kIOReturnSuccess else { return }
         assertion = id
         isOn = true

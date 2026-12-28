@@ -260,7 +260,7 @@ struct KeysOptions: View {
             }
         }
         LabeledContent("Brightness", value: feature.hasBrightness ? "Built-in screen" : "Not available here")
-        Text("Hold Option and Shift for smaller steps. After you rebuild MyIsland, macOS may need you to switch it off and on again in Accessibility.")
+        Text("Hold Option and Shift for smaller steps. After you rebuild Tweetlight, macOS may need you to switch it off and on again in Accessibility.")
             .font(.callout)
             .foregroundStyle(.secondary)
     }

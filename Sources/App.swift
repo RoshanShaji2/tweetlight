@@ -160,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
     }
 
-    // macOS only reports pointer moves over other apps. While MyIsland itself is
+    // macOS only reports pointer moves over other apps. While Tweetlight itself is
     // in front, for example with Settings open, it has to look for itself.
     func applicationDidBecomeActive(_ notification: Notification) {
         pointerWatcher?.invalidate()
@@ -489,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             // The window can't be made smaller than what its contents need, so nothing gets cut off.
             host.sizingOptions = [.minSize]
             let window = NSWindow(contentViewController: host)
-            window.title = "MyIsland Settings"
+            window.title = "Tweetlight Settings"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 860, height: 800))
             window.contentMinSize = NSSize(width: 560, height: 540)
@@ -512,14 +512,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private func makeStatusMenu() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "MyIsland")
+        item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Tweetlight")
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(menuItem("Settings…", #selector(showSettings), ","))
         let login = menuItem("Open at Login", #selector(toggleLogin), "")
         menu.addItem(login)
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(menuItem("Quit MyIsland", #selector(quitApp), "q"))
+        menu.addItem(menuItem("Quit Tweetlight", #selector(quitApp), "q"))
         item.menu = menu
         loginItem = login
         statusItem = item
@@ -537,7 +537,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
         let appMenu = NSMenu()
         appMenu.addItem(menuItem("Settings…", #selector(showSettings), ","))
-        appMenu.addItem(menuItem("Quit MyIsland", #selector(quitApp), "q"))
+        appMenu.addItem(menuItem("Quit Tweetlight", #selector(quitApp), "q"))
         let appItem = NSMenuItem()
         appItem.submenu = appMenu
         main.addItem(appItem)
@@ -590,7 +590,7 @@ enum LoginItem {
         } catch {
             let alert = NSAlert()
             alert.messageText = "Couldn’t change the login setting"
-            alert.informativeText = "Add MyIsland yourself in System Settings > General > Login Items."
+            alert.informativeText = "Add Tweetlight yourself in System Settings > General > Login Items."
             alert.runModal()
         }
     }

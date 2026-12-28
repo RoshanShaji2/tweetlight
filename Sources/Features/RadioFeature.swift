@@ -229,7 +229,7 @@ final class RadioFeature: Feature {
 
     private func request(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url, timeoutInterval: 8)
-        request.setValue("MyIsland/6.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("Tweetlight/10.2", forHTTPHeaderField: "User-Agent")
         return request
     }
 

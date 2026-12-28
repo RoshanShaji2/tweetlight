@@ -190,7 +190,7 @@ final class PricesFeature: Feature {
     // Kept out of the settings, so it is never part of an exported file.
     private static var keyFile: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("MyIsland/finnhub-key")
+            .appendingPathComponent("MyIsland/finnhub-key")   // the old name, kept so a saved key stays
     }
 
     func setKey(_ text: String) {

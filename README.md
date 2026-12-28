@@ -1,9 +1,63 @@
-# MyIsland
+# Tweetlight
 
-A Dynamic Island for the Mac, written in Swift. Music, timers, files, calendar, to-dos
-and more around the notch, with themes and features you can add yourself.
+**A Dynamic Island for the Mac.** Music, timers, AirDrop, calendar, system stats and 20+ other
+live activities around the MacBook notch, with a full theme editor and a plug-in system for
+new features.
 
-Needs macOS 14 or newer and Apple's free Command Line Tools.
+![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/SwiftUI%20%2B%20AppKit-blue)
+![macOS](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
+![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+
+## Highlights
+
+- **Native and dependency-free:** about 12,000 lines of Swift (SwiftUI and AppKit), built
+  with Apple's command-line compiler. No Xcode project and no third-party packages.
+- **Plug-in architecture:** every feature subclasses one `Feature` base class and registers
+  in a single list. A `FeatureHub` orders them, decides which one owns the notch, and only
+  runs the tab you are looking at, so the island opens fast.
+- **Deep macOS integration:** CoreAudio (volume, outputs, which app is recording), AppleScript
+  (Spotify and Music), EventKit (calendar), AVFoundation (camera, radio), a `CGEventTap`
+  for the brightness and volume keys, `NSSharingService` (AirDrop) and `Progress` (downloads).
+- **Live theme editor:** 53 theme values, each with a control, previewed on the real island
+  as you edit. 24 built-in themes, 12 volume-control styles and 3 brightness-control styles.
+- **Security and privacy by design:** hardened runtime, no tracking, HTTPS only, API keys kept
+  out of settings and git, clipboard history that skips passwords, and imported settings
+  that can't run anything until you switch it on. See [Privacy and security](#privacy-and-security).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Features
+        M[Music] --- T[Timer] --- A[AirDrop] --- X[24 more]
+    end
+    Features -->|compact item, peek, page| H[FeatureHub]
+    S[SettingsStore<br/>themes and settings] --> H
+    H --> I[IslandState]
+    I --> V[IslandView<br/>SwiftUI]
+    V --> P[Notch panel<br/>AppKit]
+    E[Pointer, keys,<br/>file drags] --> P
+```
+
+| Part | Role |
+|---|---|
+| `Sources/Features/` | One file per feature, each a `Feature` subclass |
+| `Feature.swift` | Base class and `FeatureHub`: ordering, notch priority, which tab is live |
+| `IslandView.swift` | The island's shape, closed and open views, shared controls |
+| `App.swift` | The notch panel, pointer and key handling, menus, Settings window |
+| `Settings*.swift` | Settings window, theme gallery and editor, live preview |
+| `Themes.swift`, `Background.swift`, `Trim.swift` | Built-in themes and how they are drawn |
+
+## Install
+
+Needs macOS 14 or newer and Apple's free Command Line Tools (the script offers to install them).
+
+```bash
+git clone https://github.com/RoshanShaji2/tweetlight.git
+cd tweetlight
+bash build.sh
+```
 
 | Task | Command |
 |---|---|
@@ -56,7 +110,7 @@ AirDrop, or on the left half to keep them on the shelf.
 **Brightness and Volume on the Notch** shows the keys' changes on the island instead of the
 grey macOS box. It needs Accessibility permission to catch those keys, and nothing else is
 read. Brightness works on the built-in screen. Hold Option and Shift for smaller steps. The
-app is signed fresh each build, so after a rebuild switch MyIsland off and on again in
+app is signed fresh each build, so after a rebuild switch Tweetlight off and on again in
 System Settings > Privacy & Security > Accessibility.
 
 **Brightness and Keyboard Light** has sliders for the built-in screen and the keyboard
@@ -143,3 +197,7 @@ stays readable on any background. Ready-made parts are in `IslandView.swift`:
 Nothing installed is changed. The details are in `build-log.txt`.
 
 After each rebuild, macOS may ask again for permission for Calendar, Camera, Spotify or Music.
+
+## Copyright
+
+© 2026 Roshan Shaji. All rights reserved. The code is published to read and build for evaluation; no licence is granted to copy, modify or redistribute it.

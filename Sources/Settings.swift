@@ -383,7 +383,7 @@ final class SettingsStore: ObservableObject {
 
     private var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("MyIsland", isDirectory: true)
+            .appendingPathComponent("MyIsland", isDirectory: true)   // the old name, kept so saved photos stay
     }
 
     init() {

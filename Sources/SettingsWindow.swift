@@ -140,7 +140,7 @@ struct GeneralPane: View {
                     Text("The one with the menu bar").tag(DisplayChoice.main)
                 }
                 Toggle("Show over full-screen apps", isOn: $store.data.overFullScreen)
-                Toggle("Open MyIsland at login", isOn: $opensAtLogin)
+                Toggle("Open Tweetlight at login", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, on in
                         guard on != LoginItem.isOn else { return }
                         LoginItem.set(on)
@@ -238,7 +238,7 @@ struct GeneralPane: View {
 
     private func exportSettings() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MyIsland settings.json"
+        panel.nameFieldStringValue = "Tweetlight settings.json"
         panel.allowedContentTypes = [UTType.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         if !store.exportSettings(to: url) { problem = "The settings couldn’t be saved there." }
@@ -249,6 +249,6 @@ struct GeneralPane: View {
         panel.allowedContentTypes = [UTType.json]
         panel.message = "This replaces your current settings. Commands in the file start switched off."
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        if !store.importSettings(from: url) { problem = "That isn’t a MyIsland settings file." }
+        if !store.importSettings(from: url) { problem = "That isn’t a Tweetlight settings file." }
     }
 }

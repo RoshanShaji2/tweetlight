@@ -289,7 +289,7 @@ struct MusicPage: View {
             }
         } else if feature.accessDenied {
             MessagePage(icon: "lock.fill", title: "Music access is off",
-                        detail: "Turn on MyIsland under Automation.", buttonTitle: "Open Settings") {
+                        detail: "Turn on Tweetlight under Automation.", buttonTitle: "Open Settings") {
                 let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
                 if let url = URL(string: address) { NSWorkspace.shared.open(url) }
             }
